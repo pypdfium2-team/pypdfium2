@@ -882,7 +882,9 @@ As outlined in the raw API section, it is essential that Python-managed resource
 The problem is that the Python interpreter may garbage collect objects with reference count zero at any time, so it can happen that an unreferenced but still required object by chance stays around long enough before it is garbage collected. However, it could also disappear too soon and cause breakage. Such dangling objects result in non-deterministic memory issues that are hard to debug.
 If the timeframe between reaching reference count zero and removal is sufficiently large and roughly consistent across different runs, it is even possible that mistakes regarding object lifetime remain unnoticed for a long time.
 
-Although we intend to develop helpers carefully, it cannot be fully excluded that unknown object lifetime violations might still be lurking around somewhere, especially if unexpected requirements were not documented by the time the code was written.
+Although we intend to develop helpers carefully, it cannot be ruled out that unknown object lifetime violations might be lurking around somewhere, especially if unexpected requirements were not documented by the time the code was written.
+
+In Python, the GC is actually optional (with some limitations) and can be toggled with `gc.{disable,enable}()`. When hitting indeterministic issues, turning off the GC might help debug things.
 
 #### Missing raw PDF access
 
