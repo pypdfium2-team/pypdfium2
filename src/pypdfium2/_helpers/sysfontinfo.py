@@ -9,6 +9,7 @@ import atexit
 import logging
 import pypdfium2.raw as pdfium_c
 import pypdfium2.internal as pdfium_i
+from pypdfium2.internal import bases
 from pypdfium2._helpers.misc import PdfiumError
 from pypdfium2_cfg.stl import cached_property
 
@@ -30,7 +31,7 @@ class _DefaultSysfontInfoClass (pdfium_i.AutoCastable):
         # trust in python to invoke exit handlers in reverse order to creation
         # this goes before any PdfSysfontBase atexit.register(), so it should only ever be closed after the sysfontinfo which relies on this default to remain valid
         atexit.register(self._close_impl)
-        pdfium_i.ObjectTracker[None].add(self._wref_to_self)
+        bases.ObjectTracker[None].add(self._wref_to_self)
         return default_ptr.contents
     
     def _close_impl(self):
@@ -39,7 +40,7 @@ class _DefaultSysfontInfoClass (pdfium_i.AutoCastable):
         pdfium_i._debug_close("Free default sysfont info")
         pdfium_c.FPDF_FreeDefaultSystemFontInfo(self.raw)
         del self.raw
-        pdfium_i.ObjectTracker[None].remove(self._wref_to_self)
+        bases.ObjectTracker[None].remove(self._wref_to_self)
         self._is_loaded = False
     
     def close(self):
@@ -197,7 +198,7 @@ class PdfSysfontBase (pdfium_i.AutoCastable):
         self._is_installed = True
         self._reusable = reusable
         atexit.register(self._close_impl)
-        pdfium_i.ObjectTracker[None].add(self._wref_to_self)
+        bases.ObjectTracker[None].add(self._wref_to_self)
     
     
     def _close_impl(self):
@@ -214,7 +215,7 @@ class PdfSysfontBase (pdfium_i.AutoCastable):
             # Assuming pdfium's default impl was used. In the unlikely event that it was not used, this is a no-op.
             _DefaultSysfontInfo.close()
         PdfSysfontBase.SINGLETON = None
-        pdfium_i.ObjectTracker[None].remove(self._wref_to_self)
+        bases.ObjectTracker[None].remove(self._wref_to_self)
     
     def close(self, reusable=None):  # manual
         """
