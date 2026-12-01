@@ -33,15 +33,19 @@ def init_lib():
     bases.LIBRARY_AVAILABLE = True
 
 
-class _NoopTypeForTracker:
+class _FakeSetClass:
     def remove(self, obj):
         pass
 
+class _FakeTrackerClass:
+    _FAKE_SET = _FakeSetClass()
+    def __getitem__(self, obj):
+        return self._FAKE_SET
 
 def destroy_lib():  # pragma: no cover
     assert bases.LIBRARY_AVAILABLE, "pdfium is not loaded, cannot destroy"
     real_tracker = bases.ObjectTracker
-    bases.ObjectTracker = defaultdict(_NoopTypeForTracker)
+    bases.ObjectTracker = _FakeTrackerClass()
     try:
         for obj_wrefs in real_tracker.values():
             # pdfium_i._debug_close(f"{cls and cls.__name__}: {obj_wrefs}")
@@ -49,8 +53,9 @@ def destroy_lib():  # pragma: no cover
                 obj = wref()
                 if obj is None:
                     bases._warn_close(f"Weakref {wref} was not cleaned up from ObjectTracker?")
-                else:
-                    bases._warn_close(f"The following object was still open and will be closed now: {obj}")
+                else:  # elif obj.raw is not None
+                    # may already have been closed by parent, but .close() itself has the checks already
+                    bases._warn_close(f"The following object was still present and will be closed: {obj}")
                     obj.close()
             obj_wrefs.clear()
     finally:
