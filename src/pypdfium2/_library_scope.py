@@ -3,6 +3,7 @@
 
 import atexit
 import logging
+from collections import defaultdict
 import pypdfium2.raw as pdfium_c
 from pypdfium2.internal import bases
 from pypdfium2_cfg import DEBUG_AUTOCLOSE
@@ -11,9 +12,12 @@ logger = logging.getLogger("pypdfium2")
 
 
 def init_lib():
-    assert not bases.LIBRARY_AVAILABLE
+    assert not bases.LIBRARY_AVAILABLE, "pdfium is already loaded, cannot double initialize"
     if DEBUG_AUTOCLOSE:  # pragma: no cover
         logger.debug("Initialize PDFium")
+    
+    # create a tracker instance
+    bases.ObjectTracker = defaultdict(set)
     
     # PDFium init API may change in the future: https://crbug.com/pdfium/1446
     # NOTE Technically, FPDF_InitLibrary() would be sufficient for our purposes, but pdfium docs say "This will be deprecated in the future", so don't use it to be on the safe side. Also, avoid experimental config versions that might not be promoted to stable.
@@ -29,11 +33,17 @@ def init_lib():
     bases.LIBRARY_AVAILABLE = True
 
 
+class _NoopTypeForTracker:
+    def remove(self, obj):
+        pass
+
+
 def destroy_lib():  # pragma: no cover
-    assert bases.LIBRARY_AVAILABLE
-    bases.REMOVE_FROM_TRACKER = False
+    assert bases.LIBRARY_AVAILABLE, "pdfium is not loaded, cannot destroy"
+    real_tracker = bases.ObjectTracker
+    bases.ObjectTracker = defaultdict(_NoopTypeForTracker)
     try:
-        for obj_wrefs in bases.ObjectTracker.values():
+        for obj_wrefs in real_tracker.values():
             # pdfium_i._debug_close(f"{cls and cls.__name__}: {obj_wrefs}")
             for wref in obj_wrefs:
                 obj = wref()
@@ -44,7 +54,7 @@ def destroy_lib():  # pragma: no cover
                     obj.close()
             obj_wrefs.clear()
     finally:
-        bases.REMOVE_FROM_TRACKER = True
+        bases.ObjectTracker = None
         bases._debug_close("Destroy PDFium")
         pdfium_c.FPDF_DestroyLibrary()
         bases.LIBRARY_AVAILABLE = False
