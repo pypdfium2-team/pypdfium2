@@ -857,11 +857,11 @@ The same applies to Pull Requests. We will accept contributions only if we find 
 If the code owner decides a change is inappropriate, that's it, and further discussion will not be accepted.
 Any attempts to pressure us to merge a PR will not be tolerated, and may result in the offender being blocked.
 
-### No AI issues and PRs
+### AI content is prohibited
 
-<!-- Due to an extreme influx of AI slop on GitHub, nearly all major projects have added some kind of AI policy. This is ours. Perhaps, GitHub banning AI issues/PRs in the first place (similar to Stackoverflow) might have been the better approach. -->
+<!-- Due to an extreme influx of AI slop on GitHub, nearly all major OSS projects have established some kind of (anti-)AI policy. This is ours. Github really should have taken central action against AI slop as it has made the platform almost unbearable for a human maintainer these days. -->
 
-AI issues and PRs are banned from this project.
+Anything AI generated is banned from this project. This includes issues, pull requests and comments.
 
 Any issues or PRs that exhibit the typical characteristics of low-quality generative AI will be labelled as `spam / ai` and closed/locked immediately, no matter how important they may claim to be.
 
