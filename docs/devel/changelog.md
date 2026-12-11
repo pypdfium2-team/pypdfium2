@@ -5,6 +5,12 @@
 
 # Changelog
 
+## 5.16.0 (2026-12-11)
+
+- Updated pdfium-binaries from `8138` to `8206`. Additional builds may use various other versions of pdfium.
+- Remove copying from autoclose machinery that should be unnecessary but had been retained as an extra precaution in the previous release. Optimize out some checks with tricks like plugging in a no-op that implements the same interface.
+
+
 ## 5.15.2 (2026-11-09)
 
 - Fix another unfortunate blunder in the previous release that broke closing on interpreter shutdown.
