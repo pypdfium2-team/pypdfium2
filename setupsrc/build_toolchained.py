@@ -135,7 +135,7 @@ def patch_pdfium(build_ver, target_cpu, target_os, patch_clang):
         if (PORTABLE_MODE and patch_clang) or is_mips:
             git_apply_patch(PatchDir/"no_libclang_rt.patch", PDFiumDir_build)
         if PORTABLE_MODE and patch_clang:
-            git_apply_patch(PatchDir/"clang_22_compat.patch", PDFiumDir_build)
+            git_apply_patch(PatchDir/"legacy_clang.patch", PDFiumDir_build)
 
 
 def _get_tool(name):
@@ -181,7 +181,6 @@ def handle_portable_mode(config, use_sysroot, clang_path):
         config.update({
             "is_clang": False,
             "use_custom_libcxx": False,
-            "pdf_use_libyuv": False,
         })
         if use_sysroot:
             log("Warning: --use-sysroot with GCC / system libcxx. This may or may not work. If it fails, bring your own clang and pass --clang-path.")

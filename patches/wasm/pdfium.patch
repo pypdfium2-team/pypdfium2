@@ -1,8 +1,8 @@
 diff --git a/core/fxcrt/BUILD.gn b/core/fxcrt/BUILD.gn
-index 1623d11..d23308d 100644
+index 9c806cb..43dc8bd 100644
 --- a/core/fxcrt/BUILD.gn
 +++ b/core/fxcrt/BUILD.gn
-@@ -175,7 +175,7 @@ source_set("fxcrt") {
+@@ -176,7 +176,7 @@ source_set("fxcrt") {
    } else {
      sources += [ "fx_memory_malloc.cpp" ]
    }
@@ -12,10 +12,10 @@ index 1623d11..d23308d 100644
        "cfx_fileaccess_posix.cpp",
        "cfx_fileaccess_posix.h",
 diff --git a/core/fxge/BUILD.gn b/core/fxge/BUILD.gn
-index f8c85ea..f73f104 100644
+index 5f620b8..0a8a6ac 100644
 --- a/core/fxge/BUILD.gn
 +++ b/core/fxge/BUILD.gn
-@@ -134,7 +134,7 @@ source_set("fxge") {
+@@ -127,7 +127,7 @@ source_set("fxge") {
      ]
    }
  
@@ -24,19 +24,3 @@ index f8c85ea..f73f104 100644
      sources += [ "linux/fx_linux_impl.cpp" ]
    }
  
-diff --git a/core/fxge/cfx_face.cpp b/core/fxge/cfx_face.cpp
-index 5ab5c42..e85a2dd 100644
---- a/core/fxge/cfx_face.cpp
-+++ b/core/fxge/cfx_face.cpp
-@@ -1218,10 +1218,7 @@ std::unique_ptr<CFX_GlyphBitmap> CFX_Face::RenderGlyph(
-   glyph->format = FT_GLYPH_FORMAT_OUTLINE;
- 
-   ScopedFaceTransform scoped_transform(GetRec(), &ft_matrix);
--  int load_flags = FT_LOAD_NO_BITMAP | FT_LOAD_PEDANTIC;
--  if (!IsTtOt()) {
--    load_flags |= FT_LOAD_NO_HINTING;
--  }
-+  int load_flags = FT_LOAD_NO_BITMAP | FT_LOAD_PEDANTIC | FT_LOAD_NO_HINTING;
-   int error = FT_Load_Glyph(rec, glyph_index, load_flags);
-   if (error) {
-     if (load_flags & FT_LOAD_NO_HINTING) {

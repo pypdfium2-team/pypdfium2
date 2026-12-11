@@ -32,7 +32,7 @@ pypdfium2 helpers version.
 
 It is suggesed to compare against *api_tag* and possibly also *beta* (see below).
 
-Parameters:
+Attributes:
     version (str):
         Joined tag and desc, forming the full version.
     tag (str):
