@@ -1,6 +1,6 @@
 {
-  "tag": "5.15.2",
+  "tag": "5.16.0",
   "ctypesgen": "4f5d6e46aa40bb6bc55c5377434eee75ec0ef346",
-  "pdfium": 8138,
+  "pdfium": 8206,
   "post_pdfium": null
 }
