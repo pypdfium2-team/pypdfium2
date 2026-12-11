@@ -38,6 +38,7 @@ DEPS_URLS = dict(
     harfbuzz    = _CR_PREFIX + "external/github.com/harfbuzz/harfbuzz",
     dragonbox   = _CR_PREFIX + "external/github.com/jk-jeon/dragonbox",
     highway     = _CR_PREFIX + "external/github.com/google/highway",
+    libyuv      = _CR_PREFIX + "libyuv/libyuv",
     # unittests
     gtest      = _CR_PREFIX + "external/github.com/google/googletest",
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
@@ -63,7 +64,7 @@ DefaultConfig = {
     "pdf_use_partition_alloc": False,
     "use_sysroot": False,
     "use_cxx23": False,
-    "enable_rust": True,
+    #"enable_rust": True,
 }
 
 
@@ -147,7 +148,7 @@ class _DeferredDeps:
 
 def handle_deps(config, vendor_deps, with_tests):
     
-    deps_fields = ["build", "abseil", "fast_float", "simdutf", "dragonbox", "highway"]
+    deps_fields = ["build", "abseil", "fast_float", "simdutf", "dragonbox", "highway", "libyuv"]
     
     if "libc++" in vendor_deps:
         deps_fields += ("buildtools", "libcxx", "libcxxabi", "llvm_libc")
@@ -297,6 +298,7 @@ checkout_libpng = true\
     df.fetch("simdutf", PDFIUM_3RDPARTY/"simdutf")
     df.fetch("dragonbox", PDFIUM_3RDPARTY/"dragonbox"/"src")
     df.fetch("highway", PDFIUM_3RDPARTY/"highway"/"src")
+    df.fetch("libyuv", PDFIUM_3RDPARTY/"libyuv")
     
     if "libc++" in vendor_deps:
         df.fetch("buildtools", PDFIUM_DIR/"buildtools")
