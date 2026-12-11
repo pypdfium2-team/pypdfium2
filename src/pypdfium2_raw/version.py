@@ -29,8 +29,8 @@ class _version_class:
     def _craft_desc(self, *suffixes):
         
         local_ver = []
-        if self.n_commits > 0:
-            local_ver += [str(self.n_commits), str(self.hash)]
+        if self.n_commits != 0:
+            local_ver.append(str(self.hash)[:12])  # str(self.n_commits), 
         local_ver += suffixes
         
         desc = ""
@@ -62,7 +62,7 @@ PDFium version.
 
 It is suggesed to compare against *build* (see below).
 
-Parameters:
+Attributes:
     version (str):
         Joined tag and desc, forming the full version.
     tag (str):
@@ -81,11 +81,14 @@ Parameters:
     patch (int):
         Chromium patch cipher.
     n_commits (int):
-        Number of commits after tag at install time. 0 for tagged build commit.
+        Number of commits after tag at install time. 0 for tagged build commit. ``NaN`` when undetermined.
     hash (str | None):
-        Hash of head commit (prefixed with 'g') if n_commits > 0, None otherwise.
+        PDFium build commit hash (prefixed with 'g'), if :attr:`.origin` is sourcebuild.
     origin (str):
         The pdfium binary's origin.
     flags (tuple[str]):
         Tuple of pdfium feature flags. Empty for default build. (V8, XFA) for pdfium-binaries V8 build.
+
+.. versionchanged:: 5.16
+    :attr:`.hash` is now unconditionally set to the full SHA for sourcebuilds. (In prior versions, it was only set if :attr:`.n_commits` > 0 and truncated.)
 """

@@ -222,7 +222,6 @@ def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_pat
     df = DepsFetcher({"pdfium": pdfium_rev})
     do_patches = df.fetch("pdfium", PDFIUM_DIR, reset=reset)
     if do_patches:
-        run_cmd(["git", "rev-parse", "HEAD"], cwd=PDFIUM_DIR)  # reveal hash
         shared_autopatches(PDFIUM_DIR, nonstatic=(not is_pyodide))
         bin_autopatch(PDFIUM_DIR)
         autopatch(

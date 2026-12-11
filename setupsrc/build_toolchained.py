@@ -52,8 +52,6 @@ def dl_depottools(do_update):
         log("DepotTools: Download ...")
         run_cmd(["git", "clone", "--depth", "1", DepotToolsURL, DepotToolsDir], cwd=SBDir)
     
-    run_cmd(["git", "rev-parse", "HEAD"], cwd=DepotToolsDir)  # reveal hash
-    
     orig_path = os.environ["PATH"]
     env_prepend("PATH", str(DepotToolsDir), os.pathsep)
     
@@ -93,7 +91,6 @@ def dl_pdfium(do_update, revision, target_os, orig_path):
             args += ["-D", "--reset"]
         args += ["--revision", f"origin/{revision}", "--no-history", "--shallow"]
         run_cmd(args, cwd=SBDir, check=DEFAULT_MODE)
-        run_cmd(["git", "rev-parse", "HEAD"], cwd=PDFiumDir)  # reveal hash
     
     if PORTABLE_MODE:
         # remove depot_tools from PATH after checkout phase, gn/ninja wrappers don't seem portable
@@ -185,8 +182,7 @@ def handle_portable_mode(config, use_sysroot, clang_path):
         config.update({
             "is_clang": False,
             "use_custom_libcxx": False,
-            "enable_rust": False,
-            #"pdf_use_libyuv": False,
+            "enable_rust": False,  # XXX
         })
         if use_sysroot:
             log("Warning: --use-sysroot with GCC / system libcxx. This may or may not work. If it fails, bring your own clang and pass --clang-path.")
