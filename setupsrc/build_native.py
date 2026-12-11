@@ -48,7 +48,6 @@ PDFIUM_DIR_build = PDFIUM_DIR / "build"
 PDFIUM_3RDPARTY = PDFIUM_DIR / "third_party"
 CUSTOM_TOOLCHAIN_DIR = PDFIUM_DIR_build/"toolchain"/"linux"/"custom"
 
-# TODO(geisserml) build with libyuv?
 DefaultConfig = {
     "is_debug": False,
     "use_glib": False,
@@ -61,10 +60,10 @@ DefaultConfig = {
     "pdf_enable_xfa": False,
     "pdf_enable_brotli": False,
     "pdf_use_skia": False,
-    "pdf_use_libyuv": False,
     "pdf_use_partition_alloc": False,
     "use_sysroot": False,
     "use_cxx23": False,
+    "enable_rust": True,
 }
 
 
