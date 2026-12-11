@@ -76,7 +76,6 @@ We're not sure if this meant as SPDX "AND" or "OR", so use the conservative (saf
 path = [
     "tests/resources/box_fallback.in",
     "tests/resources/box_fallback.pdf",
-    "patches/armhf_scanline.patch",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [
@@ -108,6 +107,7 @@ path = [
     "patches/win/build.patch",
     "patches/win/resources.rc",
     "patches/mips_highway.patch",
+    "patches/mips_cross.patch",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [
@@ -139,7 +139,6 @@ path = [
     "patches/android_native.patch",
     "patches/no_libclang_rt.patch",
     "patches/gcc_toolchain.patch",
-    "patches/mips_cross.patch",
     "patches/win/arm64_native.patch",
 ]
 precedence = "aggregate"
