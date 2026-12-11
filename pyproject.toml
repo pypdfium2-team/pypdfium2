@@ -68,10 +68,15 @@ test-command = [
 manylinux-armv7l-image = "ghcr.io/mayeut/manylinux_2_39:latest"
 
 [tool.cibuildwheel.linux.environment]
-PDFIUM_PLATFORM = "sourcebuild-native"
 # Vendored libc++ probably won't build with our older containers' GCC.
-# It says the minimum requirement is GCC 15 or Clang 20 which is too high e.g. for Ubuntu 24.04.
+# It says the minimum requirement is GCC 15 which is too high for Ubuntu 24.04's default GCC 13.
+# On the other hand, vendored libc++ actually helps build on older systems like Ubuntu 20.04, where system libc++ is too old; you just have to procure a recent compiler (manylinux static clang is ideal for that purpose).
+PDFIUM_PLATFORM = "sourcebuild-native"
 BUILD_PARAMS = "--vendor all --no-vendor libc++"
+
+[tool.cibuildwheel.pyodide.environment]
+PDFIUM_PLATFORM = "sourcebuild-native"
+BUILD_PARAMS = "--pyodide --vendor all --no-vendor libc++"
 
 [tool.cibuildwheel.macos.environment]
 PDFIUM_PLATFORM = "sourcebuild-toolchained"
@@ -83,13 +88,9 @@ SYSTEM_VERSION_COMPAT = "0"
 [tool.cibuildwheel.windows.environment]
 PDFIUM_PLATFORM = "sourcebuild-toolchained"
 
-[tool.cibuildwheel.pyodide.environment]
-PDFIUM_PLATFORM = "sourcebuild-native"
-BUILD_PARAMS = "--pyodide --vendor all --no-vendor libc++"
-
 [[tool.cibuildwheel.overrides]]
 # run actual test suite on platforms that have pillow and numpy prebuilds on PyPI
-select = "*-*linux_{x86_64,aarch64} *-macosx_{x86_64,arm64} *-win_{amd64,arm64} *-win32 *-pyodide_*"
+select = "*-*linux_{x86_64,aarch64} *-macosx_{x86_64,arm64} *-win_{amd64,arm64} *-win32 *-pyodide_wasm32"
 test-requires = ["pytest", "pillow", "numpy"]
 inherit.test-command = "append"
 test-command = [
@@ -115,6 +116,8 @@ before-all = [
     "apt-get update",
     "apt-get install -y ninja-build",  # generate-ninja libfreetype-dev liblcms2-dev libjpeg-dev libopenjp2-7-dev libpng-dev libtiff-dev zlib1g-dev libglib2.0-dev libharfbuzz-dev  # libicu-dev
 ]
+inherit.environment = "append"
+environment.LEGACY_GCC = "1"
 
 [[tool.cibuildwheel.overrides]]
 select = "*-musllinux_*"

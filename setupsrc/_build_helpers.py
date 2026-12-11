@@ -128,35 +128,22 @@ def handle_sbuild_vers(short_ver):
     return full_ver, pdfium_rev, chromium_rev
 
 
-def git_get_hash(repo_dir, n_digits=None):
-    short = f"--short={n_digits}" if n_digits else "--short"
-    return "g" + run_cmd(["git", "rev-parse", short, "HEAD"], cwd=repo_dir, capture=True)
+def git_get_hash(repo_dir):
+    return "g" + run_cmd(["git", "rev-parse", "HEAD"], cwd=repo_dir, capture=True)
 
 
-def pack_sourcebuild(
-        pdfium_dir, build_dir, sub_target,
-        full_ver, build_ver=None, post_ver=None,
-        load_lib=True,
-    ):
+def pack_sourcebuild(pdfium_dir, build_dir, sub_target, full_ver, build_ver, load_lib=True):
+
     log("Packing data files for sourcebuild...")
-    
-    if not post_ver:
-        assert build_ver
-        if build_ver == "main":
-            log("Warning: Don't know how to get number of commits with shallow checkout. A NaN placeholder will be set.")
-            post_ver = dict(n_commits=NaN, hash=git_get_hash(pdfium_dir, n_digits=11))
-        else:
-            post_ver = dict(n_commits=0, hash=None)
-    
     dest_dir = DataDir/ExtPlats.sourcebuild
     mkdir_clean(dest_dir)
-    
     libname = libname_for_system(Host.system)
     shutil.copy(build_dir/libname, dest_dir/libname)
     
     # We want to use local headers instead of downloading with build_pdfium_bindings(), therefore call run_ctypesgen() directly
     ct_paths = (dest_dir/CTG_LIBPATTERN, ) if load_lib else ()
     run_ctypesgen(dest_dir/BindingsFN, headers_dir=pdfium_dir/"public", ct_paths=ct_paths, version=full_ver.build)
+    post_ver = dict(n_commits=(NaN if build_ver == "main" else 0), hash=git_get_hash(pdfium_dir))
     write_pdfium_info(dest_dir, full_ver, origin=f"sourcebuild-{sub_target}", **post_ver)
     
     return full_ver, post_ver

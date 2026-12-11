@@ -6,6 +6,7 @@
 import sys
 import json
 import shlex
+import fnmatch
 import argparse
 from pathlib import Path
 from collections import namedtuple
@@ -180,6 +181,15 @@ def write_info(args):
     write_json(args.strategy_file, {"strategies": strategies, "n_targets": n_targets})
 
 
+def _resolve_globs(given, all_names):
+    for pat in given:
+        if "*" in pat:
+            matches = fnmatch.filter(all_names, pat)
+            assert matches, f"pattern {pat!r} did not match any targets"
+            yield from matches
+        else:
+            yield pat
+
 def parse_args(argv, all_targets):
     
     targets_help = "\n".join(
@@ -199,7 +209,7 @@ See targets.json for canonical configuration, or below for available targets per
     )
     parser.add_argument(
         "--pbin", nargs="*", default=[],
-        help = "PBIN (pdfium-binaries) targets to build. Either a sequence of platform IDs as seen above, or 'all'.",
+        help = "PBIN (pdfium-binaries) targets to build. May include glob expressions.",
     )
     parser.add_argument(
         "--sbuild", nargs="*", default=[],
@@ -245,10 +255,9 @@ See targets.json for canonical configuration, or below for available targets per
     all_selected = []
     for strategy in STRATEGIES:
         selected = getattr(args, strategy)
+        selected = tuple(_resolve_globs(selected, tuple(all_targets[strategy].keys())))
         assert len(selected) == len(set(selected)), f"Duplicate labels within {strategy.upper()} strategy"
-        if selected == ["all"]:
-            selected = list(all_targets[strategy].keys())
-            setattr(args, strategy, selected)
+        setattr(args, strategy, selected)
         all_selected.extend(selected)
     
     assert all_selected, "At least one target must be given."

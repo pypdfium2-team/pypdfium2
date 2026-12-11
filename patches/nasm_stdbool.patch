@@ -1,0 +1,13 @@
+diff --git a/include/compiler.h b/include/compiler.h
+index 9481098..cc02789 100644
+--- a/include/compiler.h
++++ b/include/compiler.h
+@@ -178,7 +178,7 @@ size_t strlcpy(char *, const char *, size_t);
+ #endif
+ 
+ /* C++ and C23 have bool, false, and true as proper keywords */
+-#if !defined(__cplusplus) && (__STDC_VERSION__ < 202311L)
++#if 0  // !defined(__cplusplus) && (__STDC_VERSION__ < 202311L)
+ # ifdef HAVE_STDBOOL_H
+ #  include <stdbool.h>
+ # elif defined(HAVE___BOOL)
