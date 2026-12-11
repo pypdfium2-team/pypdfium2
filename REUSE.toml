@@ -108,6 +108,7 @@ path = [
     "patches/win/resources.rc",
     "patches/mips_highway.patch",
     "patches/mips_cross.patch",
+    "patches/fix_c_std.patch",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [

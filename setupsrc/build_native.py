@@ -253,12 +253,11 @@ checkout_libpng = true\
         # > Extra flags to be appended when compiling both C and C++ files. "CPP" stands for "C PreProcessor" in this context, although it can be used for non-preprocessor flags as well. Not to be confused with "CXX" (which follows).
         env_append("CPPFLAGS", "-ffp-contract=off", " ")
     if do_patches:
-        if is_pyodide:
-            git_apply_patch(PatchDir/"wasm"/"build.patch", cwd=PDFIUM_DIR_build)
-            wasm_config_dir = PDFIUM_DIR_build/"config"/"wasm"
-            mkdir(wasm_config_dir)
-            shutil.copyfile(PatchDir/"wasm"/"config.gn", wasm_config_dir/"BUILD.gn")
-        if compiler is Compiler.clang:
+        if compiler is Compiler.gcc:
+            git_apply_patch(PatchDir/"fix_c_std.patch", cwd=PDFIUM_DIR_build)
+        elif compiler is Compiler.clang:
+            if clang_ver < 23 or is_pyodide:
+                git_apply_patch(PatchDir/"clang_22_compat.patch", cwd=PDFIUM_DIR_build)
             if "libc++" not in vendor_deps:
                 # historically, https://crbug.com/410883044
                 autopatch(
@@ -267,9 +266,12 @@ checkout_libpng = true\
                     "use_libcxx_modules = false",
                     is_regex=False, exp_count=2,
                 )
-            if clang_ver < 23 or is_pyodide:
-                git_apply_patch(PatchDir/"clang_22_compat.patch", cwd=PDFIUM_DIR_build)
-        if compiler is Compiler.clang and not is_pyodide:
+        if is_pyodide:
+            git_apply_patch(PatchDir/"wasm"/"build.patch", cwd=PDFIUM_DIR_build)
+            wasm_config_dir = PDFIUM_DIR_build/"config"/"wasm"
+            mkdir(wasm_config_dir)
+            shutil.copyfile(PatchDir/"wasm"/"config.gn", wasm_config_dir/"BUILD.gn")
+        elif compiler is Compiler.clang:
             if no_libclang_rt:
                 git_apply_patch(PatchDir/"no_libclang_rt.patch", cwd=PDFIUM_DIR_build)
             # TODO should we handle other OSes here?
