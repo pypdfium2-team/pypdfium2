@@ -1,5 +1,5 @@
 diff --git a/config/BUILDCONFIG.gn b/config/BUILDCONFIG.gn
-index 7fdc383..caccd67 100644
+index 7e5ebec..9f693cb 100644
 --- a/config/BUILDCONFIG.gn
 +++ b/config/BUILDCONFIG.gn
 @@ -381,8 +381,8 @@ default_compiler_configs = [
@@ -14,44 +14,48 @@ index 7fdc383..caccd67 100644
    "//build/config/compiler:thin_archive",
    "//build/config/compiler:thinlto_optimize_default",
 diff --git a/config/compiler/BUILD.gn b/config/compiler/BUILD.gn
-index e39f7df..86e518d 100644
+index 91780b4..b61fbb7 100644
 --- a/config/compiler/BUILD.gn
 +++ b/config/compiler/BUILD.gn
-@@ -594,14 +594,6 @@ config("compiler") {
+@@ -590,14 +590,6 @@ config("compiler") {
+   # Clang-specific compiler flags setup.
+   # ------------------------------------
    if (is_clang) {
-     # Flags for diagnostics.
-     cflags += [ "-fcolor-diagnostics" ]
+-    # Flags for diagnostics.
+-    cflags += [ "-fcolor-diagnostics" ]
 -    if (!is_wasm) {
--      if (!is_win) {
--        cflags += [ "-fdiagnostics-show-inlining-chain" ]
--      } else {
--        # Combine after https://github.com/llvm/llvm-project/pull/192241
--        cflags += [ "/clang:-fdiagnostics-show-inlining-chain" ]
--      }
+-      cflags += [ "-fdiagnostics-show-inlining-chain" ]
 -    }
-     if (diagnostics_print_source_range_info && !is_win) {
-       cflags += [ "-fdiagnostics-print-source-range-info" ]
-     }
-@@ -632,13 +624,6 @@ config("compiler") {
-       ]
+-    if (diagnostics_print_source_range_info && !is_win) {
+-      cflags += [ "-fdiagnostics-print-source-range-info" ]
+-    }
+ 
+     # Enable -fmerge-all-constants. This used to be the default in clang
+     # for over a decade. It makes clang non-conforming, but is fairly safe
+@@ -628,7 +620,7 @@ config("compiler") {
+     # The performance improvement does not seem worth the risk. See
+     # https://crbug.com/484082200 for background and https://crrev.com/c/7593035
+     # for discussion.
+-    if (!is_wasm) {
++    if (false) {
+       cflags += [ "-fno-lifetime-dse" ]
      }
  
--    # The performance improvement does not seem worth the risk. See
--    # https://crbug.com/484082200 for background and https://crrev.com/c/7593035
--    # for discussion.
+@@ -678,7 +670,7 @@ config("compiler") {
+     }
+ 
+     # TODO(crbug.com/587906184): Remove once issues are resolved.
 -    if (!is_wasm) {
--      cflags += [ "-fno-lifetime-dse" ]
--    }
--
-     # TODO(hans): Remove this once Clang generates better optimized debug info
-     # by default. https://crbug.com/765793
-     cflags += [
-@@ -2027,7 +2012,7 @@ config("default_warnings") {
++    if (false) {
+       if (is_win) {
+         cflags += [ "/clang:-fno-module-local-hints" ]
+       } else {
+@@ -2017,7 +2009,7 @@ config("default_warnings") {
          "-Wno-uninitialized-const-pointer",
  
          # TODO(crbug.com/495753203): Fix and re-enable.
 -        "-Wno-unused-but-set-global",
-+        #"-Wno-unused-but-set-global",  # XXX(pypdfium2)
-       ]
-     }
++        #"-Wno-unused-but-set-global",
  
+         # TODO(crbug.com/587465567): Clean up violations and remove.
+         "-Wno-unsequenced-volatile",

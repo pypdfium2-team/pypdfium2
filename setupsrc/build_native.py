@@ -38,6 +38,7 @@ DEPS_URLS = dict(
     harfbuzz    = _CR_PREFIX + "external/github.com/harfbuzz/harfbuzz",
     dragonbox   = _CR_PREFIX + "external/github.com/jk-jeon/dragonbox",
     highway     = _CR_PREFIX + "external/github.com/google/highway",
+    libyuv      = _CR_PREFIX + "libyuv/libyuv",
     # unittests
     gtest      = _CR_PREFIX + "external/github.com/google/googletest",
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
@@ -48,7 +49,6 @@ PDFIUM_DIR_build = PDFIUM_DIR / "build"
 PDFIUM_3RDPARTY = PDFIUM_DIR / "third_party"
 CUSTOM_TOOLCHAIN_DIR = PDFIUM_DIR_build/"toolchain"/"linux"/"custom"
 
-# TODO(geisserml) build with libyuv?
 DefaultConfig = {
     "is_debug": False,
     "use_glib": False,
@@ -61,10 +61,10 @@ DefaultConfig = {
     "pdf_enable_xfa": False,
     "pdf_enable_brotli": False,
     "pdf_use_skia": False,
-    "pdf_use_libyuv": False,
     "pdf_use_partition_alloc": False,
     "use_sysroot": False,
     "use_cxx23": False,
+    #"enable_rust": True,
 }
 
 
@@ -148,7 +148,7 @@ class _DeferredDeps:
 
 def handle_deps(config, vendor_deps, with_tests):
     
-    deps_fields = ["build", "abseil", "fast_float", "simdutf", "dragonbox", "highway"]
+    deps_fields = ["build", "abseil", "fast_float", "simdutf", "dragonbox", "highway", "libyuv"]
     
     if "libc++" in vendor_deps:
         deps_fields += ("buildtools", "libcxx", "libcxxabi", "llvm_libc")
@@ -231,8 +231,6 @@ def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_pat
         )
         if sys.byteorder == "big":
             git_apply_patch(PatchDir/"bigendian.patch", cwd=PDFIUM_DIR)
-        if Host._raw_machine in ("armv7l", "armv8l"):
-            git_apply_patch(PatchDir/"armhf_scanline.patch", cwd=PDFIUM_DIR)
         if is_pyodide:
             git_apply_patch(PatchDir/"unknown_cpu.patch", cwd=PDFIUM_DIR)
             git_apply_patch(PatchDir/"wasm"/"pdfium.patch", cwd=PDFIUM_DIR)
@@ -255,12 +253,11 @@ checkout_libpng = true\
         # > Extra flags to be appended when compiling both C and C++ files. "CPP" stands for "C PreProcessor" in this context, although it can be used for non-preprocessor flags as well. Not to be confused with "CXX" (which follows).
         env_append("CPPFLAGS", "-ffp-contract=off", " ")
     if do_patches:
-        if is_pyodide:
-            git_apply_patch(PatchDir/"wasm"/"build.patch", cwd=PDFIUM_DIR_build)
-            wasm_config_dir = PDFIUM_DIR_build/"config"/"wasm"
-            mkdir(wasm_config_dir)
-            shutil.copyfile(PatchDir/"wasm"/"config.gn", wasm_config_dir/"BUILD.gn")
-        if compiler is Compiler.clang:
+        if compiler is Compiler.gcc:
+            git_apply_patch(PatchDir/"fix_c_std.patch", cwd=PDFIUM_DIR_build)
+        elif compiler is Compiler.clang:
+            if clang_ver < 24 or is_pyodide:
+                git_apply_patch(PatchDir/"clang_22_compat.patch", cwd=PDFIUM_DIR_build)
             if "libc++" not in vendor_deps:
                 # historically, https://crbug.com/410883044
                 autopatch(
@@ -269,9 +266,12 @@ checkout_libpng = true\
                     "use_libcxx_modules = false",
                     is_regex=False, exp_count=2,
                 )
-            if clang_ver < 23 or is_pyodide:
-                git_apply_patch(PatchDir/"clang_22_compat.patch", cwd=PDFIUM_DIR_build)
-        if compiler is Compiler.clang and not is_pyodide:
+        if is_pyodide:
+            git_apply_patch(PatchDir/"wasm"/"build.patch", cwd=PDFIUM_DIR_build)
+            wasm_config_dir = PDFIUM_DIR_build/"config"/"wasm"
+            mkdir(wasm_config_dir)
+            shutil.copyfile(PatchDir/"wasm"/"config.gn", wasm_config_dir/"BUILD.gn")
+        elif compiler is Compiler.clang:
             if no_libclang_rt:
                 git_apply_patch(PatchDir/"no_libclang_rt.patch", cwd=PDFIUM_DIR_build)
             # TODO should we handle other OSes here?
@@ -299,6 +299,7 @@ checkout_libpng = true\
     df.fetch("simdutf", PDFIUM_3RDPARTY/"simdutf")
     df.fetch("dragonbox", PDFIUM_3RDPARTY/"dragonbox"/"src")
     df.fetch("highway", PDFIUM_3RDPARTY/"highway"/"src")
+    df.fetch("libyuv", PDFIUM_3RDPARTY/"libyuv")
     
     if "libc++" in vendor_deps:
         df.fetch("buildtools", PDFIUM_DIR/"buildtools")

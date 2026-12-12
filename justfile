@@ -90,7 +90,7 @@ venv-create $ENVNAME='.venv':
 # GITHUB_TOKEN=$(kwallet-query -f Passwords -r pinact kdewallet) pinact_raw $@
 
 update-actions $MIN_AGE='7':
-	pinact run -update -min-age "$MIN_AGE" || true
+	pinact run --update --min-age "$MIN_AGE" || true
 
 [script]
 update-locks:
