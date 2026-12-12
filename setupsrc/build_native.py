@@ -256,7 +256,7 @@ checkout_libpng = true\
         if compiler is Compiler.gcc:
             git_apply_patch(PatchDir/"fix_c_std.patch", cwd=PDFIUM_DIR_build)
         elif compiler is Compiler.clang:
-            if clang_ver < 23 or is_pyodide:
+            if clang_ver < 24 or is_pyodide:
                 git_apply_patch(PatchDir/"clang_22_compat.patch", cwd=PDFIUM_DIR_build)
             if "libc++" not in vendor_deps:
                 # historically, https://crbug.com/410883044
