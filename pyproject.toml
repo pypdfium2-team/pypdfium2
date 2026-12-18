@@ -90,7 +90,7 @@ PDFIUM_PLATFORM = "sourcebuild-toolchained"
 
 [[tool.cibuildwheel.overrides]]
 # run actual test suite on platforms that have pillow and numpy prebuilds on PyPI
-select = "*-*linux_{x86_64,aarch64} *-macosx_{x86_64,arm64} *-win_{amd64,arm64} *-win32 *-pyodide_wasm32"
+select = "*-*linux_{x86_64,aarch64} *-macosx_{x86_64,arm64} *-win_{amd64,arm64} *-win32"
 test-requires = ["pytest", "pillow", "numpy"]
 inherit.test-command = "append"
 test-command = [
@@ -98,8 +98,14 @@ test-command = [
 ]
 
 [[tool.cibuildwheel.overrides]]
-select = "*-pyodide_*"
+select = "*-pyodide_wasm32"
 build-frontend = {name="pyodide-build", args=["-xn"]}
+# on pyodide, run the test suite 10 times as a guardrail against random crashes
+test-requires = ["pytest", "pillow", "numpy"]
+inherit.test-command = "append"
+test-command = [
+    "for i in $(seq 1 10); do python -m pytest {project}/tests; done",
+]
 
 [[tool.cibuildwheel.overrides]]
 select = "*-manylinux_*"
