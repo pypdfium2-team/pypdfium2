@@ -1,0 +1,13 @@
+diff --git a/config/compiler/BUILD.gn b/config/compiler/BUILD.gn
+index 91780b4..3c366a0 100644
+--- a/config/compiler/BUILD.gn
++++ b/config/compiler/BUILD.gn
+@@ -712,7 +712,7 @@ config("compiler") {
+       cflags_cc += [ "/Zc:__cplusplus" ]
+     }
+   } else {
+-    cflags_c += [ "-std=c23" ]
++    cflags_c += [ "-std=c2x" ]
+ 
+     if (use_cxx23) {
+       cflags_cc += [ "-std=c++23" ]

@@ -32,13 +32,11 @@ def configure(config, compiler):
     env_prepend("CXXFLAGS", f"{os.environ['CFLAGS_BASE']} -O2", " ")
     env_prepend("LDFLAGS", f"{os.environ['LDFLAGS_BASE']} -sSIDE_MODULE=1 -O2", " ")
     env_prepend("CPPFLAGS", "-Wno-unknown-warning-option -Wno-deprecated-pragma", " ")
-    if compiler is Compiler.clang:
-        config["use_sized_deallocation"] = True
-    elif compiler is Compiler.gcc:
+    if compiler is Compiler.gcc:
         # use the default //build/toolchain/wasm/BUILD.gn toolchain even if base mode is gcc
         # (comment this out if you want to use our plain gcc toolchain)
         del config["custom_toolchain"], config["host_toolchain"]
-    else:
+    elif compiler is not Compiler.clang:
         assert False, compiler
 
 
