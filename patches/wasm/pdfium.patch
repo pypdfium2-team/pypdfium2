@@ -24,3 +24,19 @@ index 5f620b8..0a8a6ac 100644
      sources += [ "linux/fx_linux_impl.cpp" ]
    }
  
+diff --git a/core/fxge/cfx_face.cpp b/core/fxge/cfx_face.cpp
+index b1e95f8..f795703 100644
+--- a/core/fxge/cfx_face.cpp
++++ b/core/fxge/cfx_face.cpp
+@@ -1305,10 +1305,7 @@ std::unique_ptr<CFX_GlyphBitmap> CFX_Face::RenderGlyph(
+   glyph->format = FT_GLYPH_FORMAT_OUTLINE;
+ 
+   ScopedFaceTransform scoped_transform(GetRec(), &ft_matrix.value());
+-  int load_flags = FT_LOAD_NO_BITMAP | FT_LOAD_PEDANTIC;
+-  if (!IsTtOt()) {
+-    load_flags |= FT_LOAD_NO_HINTING;
+-  }
++  int load_flags = FT_LOAD_NO_BITMAP | FT_LOAD_PEDANTIC | FT_LOAD_NO_HINTING;
+   int error = FT_Load_Glyph(rec, glyph_index, load_flags);
+   if (error) {
+     if (load_flags & FT_LOAD_NO_HINTING) {

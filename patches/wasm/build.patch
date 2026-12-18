@@ -37,6 +37,16 @@ index e1da11405..7a8dddecd 100644
            # Not available on aix.
            cflags += [ "-fstack-protector" ]
          }
+@@ -732,9 +734,6 @@ config("compiler") {
+   }
+ 
+   if (is_wasm) {
+-    # WASM targets that link with -pthread (shared memory) require that every
+-    # object file be compiled with atomics and bulk-memory enabled.
+-    cflags += [ "-pthread" ]
+     ldflags += [
+       "-s",
+       "ALLOW_MEMORY_GROWTH=1",
 diff --git a/toolchain/wasm/BUILD.gn b/toolchain/wasm/BUILD.gn
 index 6bdb7db..5464661 100644
 --- a/toolchain/wasm/BUILD.gn
