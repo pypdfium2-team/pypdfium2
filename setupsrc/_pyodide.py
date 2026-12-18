@@ -36,7 +36,7 @@ def configure(config, compiler):
         # use the default //build/toolchain/wasm/BUILD.gn toolchain even if base mode is gcc
         # (comment this out if you want to use our plain gcc toolchain)
         del config["custom_toolchain"], config["host_toolchain"]
-    else:
+    elif compiler is not Compiler.clang:
         assert False, compiler
 
 
