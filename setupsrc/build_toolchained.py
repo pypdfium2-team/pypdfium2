@@ -112,6 +112,8 @@ def patch_pdfium(build_ver, target_cpu, target_os, patch_clang):
     shared_autopatches(PDFiumDir)
     if PORTABLE_MODE:
         bin_autopatch(PDFiumDir)
+        if int(os.environ.get("LEGACY_GCC", 0)):  # GCC < 14
+            git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFiumDir_build)
     
     if sys.platform.startswith("win32"):
         git_apply_patch(PatchDir/"win"/"use_resources_rc.patch", PDFiumDir)
@@ -156,9 +158,8 @@ def build(target):
 
 def handle_portable_mode(config, use_sysroot, clang_path):
     
-    patch_clang = False
     if not PORTABLE_MODE:
-        return patch_clang
+        return False
     
     # cf. https://pkg.go.dev/go.chromium.org/luci/vpython#readme-configuration
     os.environ["VPYTHON_BYPASS"] = "manually managed python not supported by chrome operations"
@@ -178,6 +179,7 @@ def handle_portable_mode(config, use_sysroot, clang_path):
             "clang_use_chrome_plugins": False,
         })
     else:
+        patch_clang = False
         config.update({
             "is_clang": False,
             "use_custom_libcxx": False,
