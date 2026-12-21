@@ -62,15 +62,15 @@ def autopatch(file, pattern, repl, exp_count=None, strategy=_simple_replace):
 
 autopatch_re = partial(autopatch, strategy=re.subn)
 
-def autopatch_dir(dir, globexpr, pattern, repl, exp_count=None, strategy=autopatch):
+def autopatch_dir(dir, globexpr, pattern, repl, exp_count=None, strategy=_simple_replace):
     for file in dir.glob(globexpr):
-        strategy(file, pattern, repl, exp_count)
+        autopatch(file, pattern, repl, exp_count, strategy=strategy)
 
 def shared_autopatches(pdfium_dir, nonstatic=True, system_python=True):
     autopatch_dir(
         pdfium_dir/"public"/"cpp", "*.h",
         r'"public/(.+)"', r'"../\1"',
-        strategy=autopatch_re, exp_count=None,
+        strategy=re.subn, exp_count=None,
     )
     autopatch(
         pdfium_dir/"public"/"fpdfview.h",
