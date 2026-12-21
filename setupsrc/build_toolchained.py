@@ -111,9 +111,8 @@ def patch_pdfium(build_ver, target_cpu, target_os, patch_clang):
     # TODO in the future, we might want to extract separate DLLs for the imaging libraries (e.g. libjpeg, libpng)
     
     shared_autopatches(PDFiumDir, system_python=PORTABLE_MODE)
-    if PORTABLE_MODE:
-        if LEGACY_GCC:
-            git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFiumDir_build)
+    if PORTABLE_MODE and LEGACY_GCC:
+        git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFiumDir_build)
     
     if sys.platform.startswith("win32"):
         git_apply_patch(PatchDir/"win"/"use_resources_rc.patch", PDFiumDir)

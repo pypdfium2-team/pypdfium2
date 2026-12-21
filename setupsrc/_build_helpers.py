@@ -7,7 +7,6 @@ import sys
 import shlex
 import shutil
 from enum import Enum
-from functools import partial
 from base import *  # local
 
 Compiler = Enum("Compiler", "gcc clang")
@@ -60,8 +59,6 @@ def autopatch(file, pattern, repl, exp_count=None, strategy=_simple_replace):
     file.write_text(content)
     return n_subs
 
-autopatch_re = partial(autopatch, strategy=re.subn)
-
 def autopatch_dir(dir, globexpr, pattern, repl, exp_count=None, strategy=_simple_replace):
     for file in dir.glob(globexpr):
         autopatch(file, pattern, repl, exp_count, strategy=strategy)
@@ -70,13 +67,13 @@ def shared_autopatches(pdfium_dir, nonstatic=True, system_python=True):
     autopatch_dir(
         pdfium_dir/"public"/"cpp", "*.h",
         r'"public/(.+)"', r'"../\1"',
-        strategy=re.subn, exp_count=None,
+        exp_count=None, strategy=re.subn
     )
     autopatch(
         pdfium_dir/"public"/"fpdfview.h",
         "#if defined(COMPONENT_BUILD)",
         "#if 1  // defined(COMPONENT_BUILD)",
-        exp_count=1,
+        exp_count=1
     )
     if nonstatic:
         # bundle dependencies (e.g. abseil) into the pdfium DLL
@@ -84,14 +81,14 @@ def shared_autopatches(pdfium_dir, nonstatic=True, system_python=True):
             pdfium_dir/"BUILD.gn",
             'component("pdfium")',
             'shared_library("pdfium")',
-            exp_count=1,
+            exp_count=1
         )
     if system_python:
         # pdfium > 8015, https://pdfium.googlesource.com/pdfium/+/2ca2e91deab056540c3e05049b4a6029c262ec90
-        autopatch_re(
+        autopatch(
             pdfium_dir/".gn",
             r'(script_executable) = "(.+)"', rf'\1 = "{sys.executable}"',
-            exp_count=1,
+            exp_count=1, strategy=re.subn
         )
 
 
@@ -176,8 +173,8 @@ def pyodide_configure(config, compiler):
         # use the default //build/toolchain/wasm/BUILD.gn toolchain even if base mode is gcc
         # (comment this out if you want to use our plain gcc toolchain)
         del config["custom_toolchain"], config["host_toolchain"]
-    elif compiler is not Compiler.clang:
-        assert False, compiler
+    else:
+        assert compiler is Compiler.clang, compiler
 
 def pyodide_link(build_dir):
     libpdfium_a = build_dir/"obj"/"libpdfium.a"

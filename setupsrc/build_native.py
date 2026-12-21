@@ -222,10 +222,10 @@ def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_pat
     do_patches = df.fetch("pdfium", PDFIUM_DIR, reset=reset)
     if do_patches:
         shared_autopatches(PDFIUM_DIR, nonstatic=(not is_pyodide), system_python=True)
-        autopatch_re(
+        autopatch(
             PDFIUM_DIR/"testing"/"BUILD.gn",
             r'(\s*)("//third_party/test_fonts")', r"\1# \2",
-            exp_count=1,
+            exp_count=1, strategy=re.subn
         )
         if sys.byteorder == "big":
             git_apply_patch(PatchDir/"bigendian.patch", cwd=PDFIUM_DIR)
@@ -264,7 +264,7 @@ checkout_libpng = true\
                     PDFIUM_DIR_build/"config"/"BUILDCONFIG.gn",
                     "use_libcxx_modules = is_clang",
                     "use_libcxx_modules = false",
-                    exp_count=2,
+                    exp_count=2
                 )
         if is_pyodide:
             git_apply_patch(PatchDir/"wasm"/"build.patch", cwd=PDFIUM_DIR_build)
@@ -281,14 +281,14 @@ checkout_libpng = true\
                 PDFIUM_DIR_build/"config"/"compiler"/"BUILD.gn",
                 'ldflags += [ "-fuse-ld=lld" ]',
                 f'ldflags += [ "-fuse-ld={lld_path}" ]',
-                exp_count=1,
+                exp_count=1
             )
             if Host._libc_name == "musl":
                 n_subs = 0
                 for pattern in ("-unknown-linux-gnu", "-linux-gnu"):  # two-pass
                     n_subs += autopatch(
                         PDFIUM_DIR_build/"config"/"compiler_cpu_abi.gn",
-                        pattern, "-alpine-linux-musl",
+                        pattern, "-alpine-linux-musl"
                     )
                 # confirm there have been a couple of substitutions
                 assert n_subs > 3  # probably more
