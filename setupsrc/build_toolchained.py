@@ -19,6 +19,7 @@ PDFiumOutDir = PDFiumDir / "out" / "Default"
 
 DEFAULT_MODE = Host.platform == PlatNames.linux_x64 or Host.system in (SysNames.windows, SysNames.darwin)
 PORTABLE_MODE = not DEFAULT_MODE
+LEGACY_GCC = bool(int(os.environ.get("LEGACY_GCC", 0)))  # GCC < 14
 
 # run `gn args --list out/Default/` for build config docs
 
@@ -112,7 +113,7 @@ def patch_pdfium(build_ver, target_cpu, target_os, patch_clang):
     shared_autopatches(PDFiumDir)
     if PORTABLE_MODE:
         bin_autopatch(PDFiumDir)
-        if int(os.environ.get("LEGACY_GCC", 0)):  # GCC < 14
+        if LEGACY_GCC:
             git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFiumDir_build)
     
     if sys.platform.startswith("win32"):
@@ -184,6 +185,8 @@ def handle_portable_mode(config, use_sysroot, clang_path):
             "is_clang": False,
             "use_custom_libcxx": False,
         })
+        if LEGACY_GCC:
+            config["libyuv_use_sme"] = False  # or just "pdf_use_libyuv": False
         if use_sysroot:
             log("Warning: --use-sysroot with GCC / system libcxx. This may or may not work. If it fails, bring your own clang and pass --clang-path.")
     

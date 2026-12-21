@@ -48,6 +48,7 @@ PDFIUM_DIR = SOURCES_DIR / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
 PDFIUM_3RDPARTY = PDFIUM_DIR / "third_party"
 CUSTOM_TOOLCHAIN_DIR = PDFIUM_DIR_build/"toolchain"/"linux"/"custom"
+LEGACY_GCC = bool(int(os.environ.get("LEGACY_GCC", 0)))  # GCC < 14
 
 DefaultConfig = {
     "is_debug": False,
@@ -254,7 +255,7 @@ checkout_libpng = true\
     if do_patches:
         git_apply_patch(PatchDir/"python38_build.patch", cwd=PDFIUM_DIR_build)
         if compiler is Compiler.gcc:
-            if int(os.environ.get("LEGACY_GCC", 0)):  # GCC < 14
+            if LEGACY_GCC:
                 git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFIUM_DIR_build)
         elif compiler is Compiler.clang:
             if clang_ver < 24 or is_pyodide:
@@ -345,6 +346,8 @@ def configure(config, compiler, clang_ver, clang_path, is_pyodide):
         # this ought to match CUSTOM_TOOLCHAIN_DIR
         config["custom_toolchain"] = "//build/toolchain/linux/custom:default"
         config["host_toolchain"] = "//build/toolchain/linux/custom:default"
+        if LEGACY_GCC:
+            config["libyuv_use_sme"] = False
     elif compiler is Compiler.clang:
         assert clang_path, "Clang path must be set"
         config.update({
