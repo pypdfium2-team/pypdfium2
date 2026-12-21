@@ -253,7 +253,7 @@ checkout_libpng = true\
         # > Extra flags to be appended when compiling both C and C++ files. "CPP" stands for "C PreProcessor" in this context, although it can be used for non-preprocessor flags as well. Not to be confused with "CXX" (which follows).
         env_append("CPPFLAGS", "-ffp-contract=off", " ")
     if do_patches:
-        git_apply_patch(PatchDir/"python38_build.patch", cwd=PDFIUM_DIR_build)
+        git_apply_patch(PatchDir/"legacy_python.patch", cwd=PDFIUM_DIR_build)
         if compiler is Compiler.gcc:
             if LEGACY_GCC:
                 git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFIUM_DIR_build)
