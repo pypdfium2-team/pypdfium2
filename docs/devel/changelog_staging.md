@@ -13,4 +13,4 @@
 - With sourcebuild packages, `PDFIUM_INFO.hash` is now unconditionally set to the full PDFium build commit SHA, following user requests. (It used to be set only in a `git describe` like fashion.) Dependency hashes can be read out of PDFium's `DEPS` file at the revision in question.
 - Remove some copying from autoclose machinery that should be unnecessary but had been retained as an extra precaution in the previous release.
   Optimize out some checks e.g. by plugging in a no-op that implements the same interface.
-- Workflow chores and minor improvements.
+- Workflow chores and minor improvements. Merry Christmas! 🎄
