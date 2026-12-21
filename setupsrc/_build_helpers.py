@@ -4,6 +4,7 @@
 import os
 import re
 import sys
+import shlex
 import shutil
 from enum import Enum
 from functools import partial
@@ -148,3 +149,39 @@ def pack_sourcebuild(pdfium_dir, build_dir, sub_target, full_ver, build_ver, loa
     write_pdfium_info(dest_dir, full_ver, origin=f"sourcebuild-{sub_target}", **post_ver)
     
     return full_ver, post_ver
+
+
+# pyodide documentation references:
+# https://pyodide.org/en/latest/development/abi.html
+# https://pyodide-build.readthedocs.io/en/latest/how-to/compiler-flags.html
+# https://pyodide-build.readthedocs.io/en/latest/how-to/debugging.html#check-active-configuration
+# https://emscripten.org/docs/compiling/Dynamic-Linking.html
+# https://emscripten.org/docs/tools_reference/emcc.html#arguments
+# https://emscripten.org/docs/tools_reference/settings_reference.html
+# https://emscripten.org/docs/optimizing/Optimizing-Code.html#how-to-optimize-code
+
+def pyodide_configure(config, compiler):
+    # to make a debug build: set "is_debug": True and add "-g" to {C,CXX,LD}FLAGS below
+    config.update({
+        "target_os": "emscripten",
+        "target_cpu": "wasm",
+        "pdf_is_complete_lib": True,
+        "emscripten_path": os.environ["PYODIDE_EMSCRIPTEN_DIR"],
+    })
+    env_prepend("CFLAGS", f"{os.environ['CFLAGS_BASE']} -I{os.environ['PYTHONINCLUDE']} -O2", " ")
+    env_prepend("CXXFLAGS", f"{os.environ['CFLAGS_BASE']} -O2", " ")
+    env_prepend("LDFLAGS", f"{os.environ['LDFLAGS_BASE']} -sSIDE_MODULE=1 -O2", " ")
+    env_prepend("CPPFLAGS", "-Wno-unknown-warning-option -Wno-deprecated-pragma", " ")
+    if compiler is Compiler.gcc:
+        # use the default //build/toolchain/wasm/BUILD.gn toolchain even if base mode is gcc
+        # (comment this out if you want to use our plain gcc toolchain)
+        del config["custom_toolchain"], config["host_toolchain"]
+    elif compiler is not Compiler.clang:
+        assert False, compiler
+
+def pyodide_link(build_dir):
+    libpdfium_a = build_dir/"obj"/"libpdfium.a"
+    libpdfium_so = build_dir/"libpdfium.so"
+    ldflags = shlex.split(os.environ["LDFLAGS"])
+    em_cmd = ["em++", str(libpdfium_a), "-shared", *ldflags, "-o", str(libpdfium_so)]
+    run_cmd(em_cmd, cwd=build_dir)

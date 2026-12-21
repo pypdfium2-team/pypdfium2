@@ -14,7 +14,6 @@ import urllib.request as url_request
 # local
 from base import *
 from _build_helpers import *
-import _pyodide as pyodide_utils
 from stl import cached_property, ArgparseCompatParser
 
 _CR_PREFIX = "https://chromium.googlesource.com/"
@@ -357,7 +356,7 @@ def configure(config, compiler, clang_ver, clang_path, is_pyodide):
         assert False, f"Unhandled compiler {compiler}"
     
     if is_pyodide:
-        pyodide_utils.configure(config, compiler)
+        pyodide_configure(config, compiler)
 
 
 _SysrootMap = sysroot_cpu = {
@@ -409,7 +408,7 @@ def build(build_dir, config_dict, with_tests, n_jobs, is_pyodide):
     run_cmd(["ninja", *ninja_args, "-C", str(build_dir_rel), *targets], cwd=PDFIUM_DIR)
     
     if is_pyodide:
-        pyodide_utils.link(build_dir)
+        pyodide_link(build_dir)
 
 
 def test(build_dir, vendor_deps, compiler, ignore_test_failure):
