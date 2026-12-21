@@ -125,8 +125,9 @@ path = ["patches/wasm/pdfium.patch"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [
     "2026 Benoît Blanchon and pdfium-binaries contributors",
-    "2026 geisserml",
     "2026 Hood Chatham <roberthoodchatham@gmail.com>",
+    "2026 Gyeongjae Choi <gyeongjae@cloudflare.com>",
+    "2026 geisserml",
 ]
 SPDX-License-Identifier = "MIT"
 SPDX-FileComment = '''
@@ -142,6 +143,7 @@ path = [
     "patches/win/arm64_native.patch",
     "patches/nasm_stdbool.patch",
     "patches/legacy_gcc.patch",
+    "patches/python38_build.patch",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 geisserml <geisserml@gmail.com>"
