@@ -51,8 +51,7 @@ BitmapTypeToStrReverse = {
 }
 
 if not PDFIUM_INFO.build < 7098:
-    # New pixel format FPDFBitmap_BGRA_Premul
-    # Skia-only at the time of writing. Added for completeness and to satisfy the test suite.
+    # FPDFBitmap_BGRA_Premul is skia-only. Added for completeness and to satisfy the test suite.
     BitmapTypeToNChannels[pdfium_c.FPDFBitmap_BGRA_Premul] = 4
     BitmapTypeToStr[pdfium_c.FPDFBitmap_BGRA_Premul] = "BGRa"
     BitmapTypeToStrReverse[pdfium_c.FPDFBitmap_BGRA_Premul] = "RGBa"
