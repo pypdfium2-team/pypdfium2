@@ -6,6 +6,7 @@
 import os
 import re
 import sys
+import json
 import shutil
 import argparse
 from pathlib import Path
@@ -280,7 +281,7 @@ checkout_libpng = true\
             autopatch(
                 PDFIUM_DIR_build/"config"/"compiler"/"BUILD.gn",
                 'ldflags += [ "-fuse-ld=lld" ]',
-                f'ldflags += [ "-fuse-ld={lld_path}" ]',
+                'ldflags += [ {} ]'.format(json.dumps(f"-fuse-ld={lld_path}")),
                 exp_count=1
             )
             if Host._libc_name == "musl":

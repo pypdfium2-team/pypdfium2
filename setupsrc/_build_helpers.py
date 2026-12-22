@@ -4,6 +4,7 @@
 import os
 import re
 import sys
+import json
 import shlex
 import shutil
 from enum import Enum
@@ -87,7 +88,7 @@ def shared_autopatches(pdfium_dir, nonstatic=True, system_python=True):
         # pdfium > 8015, https://pdfium.googlesource.com/pdfium/+/2ca2e91deab056540c3e05049b4a6029c262ec90
         autopatch(
             pdfium_dir/".gn",
-            r'(script_executable) = "(.+)"', rf'\1 = "{sys.executable}"',
+            r'(script_executable) = "(.+)"', rf'\1 = {json.dumps(sys.executable)}',
             exp_count=1, strategy=re.subn
         )
 
