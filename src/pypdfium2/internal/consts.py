@@ -32,7 +32,6 @@ BitmapTypeToNChannels = {
     pdfium_c.FPDFBitmap_BGR:  3,
     pdfium_c.FPDFBitmap_BGRx: 4,
     pdfium_c.FPDFBitmap_BGRA: 4,
-    pdfium_c.FPDFBitmap_BGRA_Premul: 4,
 }
 
 #: Convert a PDFium bitmap format to string, assuming BGR byte order. (:attr:`FPDFBitmap_Unknown` is deliberately not handled.)
@@ -41,7 +40,6 @@ BitmapTypeToStr = {
     pdfium_c.FPDFBitmap_BGR:  "BGR",
     pdfium_c.FPDFBitmap_BGRx: "BGRX",
     pdfium_c.FPDFBitmap_BGRA: "BGRA",
-    pdfium_c.FPDFBitmap_BGRA_Premul: "BGRa"
 }
 
 #: Convert a PDFium bitmap format to string, assuming RGB byte order. (:attr:`FPDFBitmap_Unknown` is deliberately not handled.)
@@ -50,8 +48,14 @@ BitmapTypeToStrReverse = {
     pdfium_c.FPDFBitmap_BGR:  "RGB",
     pdfium_c.FPDFBitmap_BGRx: "RGBX",
     pdfium_c.FPDFBitmap_BGRA: "RGBA",
-    pdfium_c.FPDFBitmap_BGRA_Premul: "RGBa"
 }
+
+if not PDFIUM_INFO.build < 7098:
+    # New pixel format FPDFBitmap_BGRA_Premul
+    # Skia-only at the time of writing. Added for completeness and to satisfy the test suite.
+    BitmapTypeToNChannels[pdfium_c.FPDFBitmap_BGRA_Premul] = 4
+    BitmapTypeToStr[pdfium_c.FPDFBitmap_BGRA_Premul] = "BGRa"
+    BitmapTypeToStrReverse[pdfium_c.FPDFBitmap_BGRA_Premul] = "RGBa"
 
 # TODO consider a bi-directional dict in the future?
 #: Convert a string to PDFium bitmap format, assuming BGR byte order. Inversion of :data:`BitmapTypeToStr`.
@@ -169,14 +173,15 @@ CharsetToStr = _fallback_dict({
     pdfium_c.FXFONT_HANGEUL_CHARSET:         "Hangeul",
     pdfium_c.FXFONT_GB2312_CHARSET:          "GB2312",
     pdfium_c.FXFONT_CHINESEBIG5_CHARSET:     "ChineseBig5",
-    pdfium_c.FXFONT_GREEK_CHARSET:           "Greek",
-    pdfium_c.FXFONT_VIETNAMESE_CHARSET:      "Vietnamese",
-    pdfium_c.FXFONT_HEBREW_CHARSET:          "Hebrew",
     pdfium_c.FXFONT_ARABIC_CHARSET:          "Arabic",
     pdfium_c.FXFONT_CYRILLIC_CHARSET:        "Cyrillic",
-    pdfium_c.FXFONT_THAI_CHARSET:            "Thai",
     pdfium_c.FXFONT_EASTERNEUROPEAN_CHARSET: "EasternEuropean",
 })
+if not PDFIUM_INFO.build < 4858:
+    CharsetToStr[pdfium_c.FXFONT_GREEK_CHARSET]      = "Greek"
+    CharsetToStr[pdfium_c.FXFONT_VIETNAMESE_CHARSET] = "Vietnamese"
+    CharsetToStr[pdfium_c.FXFONT_HEBREW_CHARSET]     = "Hebrew"
+    CharsetToStr[pdfium_c.FXFONT_THAI_CHARSET]       = "Thai"
 
 RenderStatusToStr = _fallback_dict({
     pdfium_c.FPDF_RENDER_READY:         "ready",

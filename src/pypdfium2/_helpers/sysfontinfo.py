@@ -210,6 +210,7 @@ class PdfSysfontBase (pdfium_i.AutoCastable):
         for child in self._iterkids():
             child._reusable = self._reusable
         
+        # assuming pdfium >= 6316, cf. https://pdfium.googlesource.com/pdfium/+/a7fca8a4f3fbddc5a47d253ca44f10133acd409b
         pdfium_c.FPDF_SetSystemFontInfo(None)
         if self._destroyed:
             # Assuming pdfium's default impl was used. In the unlikely event that it was not used, this is a no-op.

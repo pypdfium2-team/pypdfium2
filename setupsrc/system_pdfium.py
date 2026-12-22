@@ -140,7 +140,7 @@ def main(given_fullver=None, flags=(), target_dir=DataDir/ExtPlats.system):
         # assuming libreoffice does not change the original pdfium ABI
         build_pdfium_bindings(full_ver.build, **kwargs)
         bindings_path = BindingsFile
-        log("!!! Warning: Libreoffice pdfium may be incomplete. XObject and ImportPages APIs (among others) may be missing. If this is an issue, re-install with PDFIUM_PLATFORM=sourcebuild-native or use pre-compiled binaries if available.")
+        log("!!! Warning: Libreoffice pdfium may be incomplete. XObject and ImportPages APIs (among others) may be missing. If this is an issue, re-install with PDFIUM_PLATFORM=sourcebuild-native or use binaries if available.")
     else:
         pdfium_headers = _find_pdfium_headers()
         full_ver = given_fullver or _get_sys_pdfium_ver(pdfium_lib)
@@ -159,9 +159,8 @@ def main(given_fullver=None, flags=(), target_dir=DataDir/ExtPlats.system):
     write_pdfium_info(target_dir, full_ver, origin=f"system-{finder}", flags=flags)
     if bindings_path != target_path:
         shutil.copyfile(bindings_path, target_path)
-    warn_below_ver = 7913
-    if full_ver.build < warn_below_ver:
-        log(f"Warning: pdfium version {full_ver.build} < {warn_below_ver}. Some APIs may not work. Run pypdfium2's test suite for details.")
+    if full_ver.build < 7913:
+        log(f"Warning: outdated pdfium version {full_ver.build}. This may cause unexpected breakage. Run pypdfium2's test suite for details.")
     
     return full_ver
 

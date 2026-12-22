@@ -15,6 +15,7 @@ from pypdfium2_cli._sysfonts import PdfSysfontListener
 from .conftest import TestFiles, TestExpectations
 
 lib_logger = logging.getLogger("pypdfium2")
+PDFIUM_INFO = pdfium.PDFIUM_INFO
 
 @contextlib.contextmanager
 def logging_capture_handler(buf):
@@ -185,8 +186,17 @@ def test_render_multipage(tmp_path):
 #     sys.platform.startswith("win32"),
 #     reason="Fails due to a bindings issue, when bindings were compiled natively on Windows."
 # )
+def test_default_fonts():
+    run_cli(["default-fonts"])
+
+@pytest.mark.skipif(
+    # very probably due to https://pdfium.googlesource.com/pdfium/+/a7fca8a4f3fbddc5a47d253ca44f10133acd409b
+    # surrounding pdfium-binaries are 6322 (ok) and 6309 (bad)
+    PDFIUM_INFO.build < 6316,
+    reason="Older versions of pdfium don't allow calling FPDF_SetSystemFontInfo() with null."
+)
 @pytest.mark.parametrize("sfl_class", [PdfSysfontListener, pdfium.PdfSysfontBase])
-def test_default_fonts(sfl_class):
+def test_sysfont_listener(sfl_class):
     sfl = sfl_class()
     sfl.setup()
     try:

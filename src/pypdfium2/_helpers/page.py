@@ -222,7 +222,7 @@ class PdfPage (pdfium_i.AutoCloseable):
         ok = pdfium_c.FPDFPage_InsertObject(self, pageobj)
         # Detach the finalizer regardless of what FPDFPage_InsertObject() returned, to never risk a double deletion, with the *theoretical* possibility of leaking if bool(ok) is False arguably being the lesser evil.
         pageobj._detach_finalizer()
-        if not ok and PDFIUM_INFO.build >= 7809:
+        if not ok and not PDFIUM_INFO.build < 7809:
             raise PdfiumError("Failed to insert object.")
         pageobj.page = self
         pageobj.pdf = self.pdf
