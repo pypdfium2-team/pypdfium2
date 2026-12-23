@@ -211,7 +211,7 @@ class PdfSysfontBase (pdfium_i.AutoCastable):
         for child in self._iterkids():
             child._reusable = self._reusable
         
-        # Calling FPDF_SetSystemFontInfo() with NULL is not allowed and would crash before pdfium commit a7fca8a4f3fbddc5a47d253ca44f10133acd409b
+        # Prior to pdfium commit a7fca8a4f3fbddc5a47d253ca44f10133acd409b, calling FPDF_SetSystemFontInfo() with NULL would crash, thus the version guard.
         assert not PDFIUM_INFO.build < 6316
         pdfium_c.FPDF_SetSystemFontInfo(None)
         if self._destroyed:
