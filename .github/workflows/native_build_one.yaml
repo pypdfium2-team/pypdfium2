@@ -101,16 +101,16 @@ jobs:
         run: |
           echo "Cooldown: ${PIP_UPLOADED_PRIOR_TO:?}"
           pip install -U auditwheel
-          auditwheel repair dist/*.whl -w wheelhouse
+          #auditwheel repair dist/*.whl -w wheelhouse  # FIXME?
       
       - name: Upload wheel as artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ./wheelhouse/*.whl
+          path: ./dist/*.whl  # wheelhouse
           name: "native-${{ inputs.runner_os }}_${{ inputs.compiler }}"
       
       - name: Install and test wheel
         run: |
-          pip install ./wheelhouse/*.whl
+          pip install ./dist/*.whl  # wheelhouse
           pypdfium2 -v
           pytest tests/
