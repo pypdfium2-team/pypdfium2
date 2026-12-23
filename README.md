@@ -173,7 +173,7 @@ python ./setupsrc/build_toolchained.py
 PDFIUM_PLATFORM="sourcebuild" python -m pip install -v .
 ```
 
-Or for the native build, on Ubuntu 24.04, you could do e.g.:
+Or for the native build, on a contemporary version of Ubuntu, you could do e.g.:
 ```bash
 # Install dependencies
 python -m pip install --group gn  # see above
@@ -181,16 +181,17 @@ sudo apt-get install ninja-build libfreetype-dev liblcms2-dev libjpeg-dev libope
 ```
 ```bash
 # Build with GCC
-python ./setupsrc/build_native.py --compiler gcc
+python ./setupsrc/build_native.py -c gcc
 ```
+You'll have to set `LEGACY_GCC=1` if using GCC prior to 14.
 ```bash
 # Alternatively, build with Clang
 sudo apt-get install llvm lld
-VERSION=18
+VERSION=22
 ARCH=$(uname -m)
 sudo ln -s "/usr/lib/clang/$VERSION/lib/linux" "/usr/lib/clang/$VERSION/lib/$ARCH-unknown-linux-gnu"
 sudo ln -s "/usr/lib/clang/$VERSION/lib/linux/libclang_rt.builtins-$ARCH.a" "/usr/lib/clang/$VERSION/lib/linux/libclang_rt.builtins.a"
-python ./setupsrc/build_native.py --compiler clang
+python ./setupsrc/build_native.py -c clang --clang-path /usr/lib/llvm-22
 ```
 ```bash
 # Install
