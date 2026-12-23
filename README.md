@@ -186,7 +186,7 @@ python ./setupsrc/build_native.py -c gcc
 You'll have to set `LEGACY_GCC=1` if using GCC prior to 14.
 ```bash
 # Alternatively, build with Clang
-sudo apt-get install llvm lld
+sudo apt-get install llvm-22 lld-22 libclang-rt-22-dev
 VERSION=22
 ARCH=$(uname -m)
 sudo ln -s "/usr/lib/clang/$VERSION/lib/linux" "/usr/lib/clang/$VERSION/lib/$ARCH-unknown-linux-gnu"
