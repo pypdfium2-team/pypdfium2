@@ -344,7 +344,7 @@ def configure(config, compiler, clang_ver, clang_path, is_pyodide):
         # this ought to match CUSTOM_TOOLCHAIN_DIR
         config["custom_toolchain"] = "//build/toolchain/linux/custom:default"
         config["host_toolchain"] = "//build/toolchain/linux/custom:default"
-        if LEGACY_GCC:
+        if Host._raw_machine == "arm64":
             config["libyuv_use_sme"] = False
     elif compiler is Compiler.clang:
         assert clang_path, "Clang path must be set"
