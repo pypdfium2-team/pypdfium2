@@ -183,7 +183,7 @@ def handle_portable_mode(config, use_sysroot, clang_path):
             "is_clang": False,
             "use_custom_libcxx": False,
         })
-        if Host._raw_machine == "arm64":
+        if Host._raw_machine == "aarch64":
             config["libyuv_use_sme"] = False  # or just "pdf_use_libyuv": False
         if use_sysroot:
             log("Warning: --use-sysroot with GCC / system libcxx. This may or may not work. If it fails, bring your own clang and pass --clang-path.")
