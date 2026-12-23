@@ -72,19 +72,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build libfreetype-dev liblcms2-dev libjpeg-dev libopenjp2-7-dev libpng-dev zlib1g-dev libicu-dev libtiff-dev libglib2.0-dev libharfbuzz-dev  # generate-ninja
       
-      # TODO update to ubuntu 26.04 default clang ...
       - name: Set up symlinks for clang
         if: ${{ inputs.compiler == 'clang' }}
         run: |
-          sudo apt-get install -y llvm lld
-          VERSION=18 ARCH=$(uname -m)
+          sudo apt-get install -y llvm-22 lld-22
+          VERSION=22 ARCH=$(uname -m)
           sudo ln -s /usr/lib/clang/$VERSION/lib/linux /usr/lib/clang/$VERSION/lib/$ARCH-unknown-linux-gnu
           sudo ln -s /usr/lib/clang/$VERSION/lib/linux/libclang_rt.builtins-$ARCH.a /usr/lib/clang/$VERSION/lib/linux/libclang_rt.builtins.a
       
       - name: Build PDFium (native, ${{ inputs.compiler }})
-        run: python3 ./setupsrc/build_native.py --compiler "$COMPILER" $VERSION_PARAM $VENDOR_PARAM $TEST_PARAM
+        run: python3 ./setupsrc/build_native.py -c "$COMPILER" $CLANG_PARAM $VERSION_PARAM $VENDOR_PARAM $TEST_PARAM
         env:
           COMPILER: ${{ inputs.compiler }}
+          CLANG_PARAM: ${{ inputs.compiler == 'clang' && '--clang-path /usr/lib/llvm-22' || '' }}
           VERSION_PARAM: ${{ inputs.pdfium_ver && format('--version {0}', inputs.pdfium_ver) }}
           VENDOR_PARAM: ${{ inputs.vendor && format('--vendor {0}', inputs.vendor) }}
           TEST_PARAM: ${{ inputs.test_pdfium && '--test' || '' }}
