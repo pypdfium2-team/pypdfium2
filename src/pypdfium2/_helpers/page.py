@@ -220,7 +220,7 @@ class PdfPage (pdfium_i.AutoCloseable):
             raise ValueError("The pageobject you attempted to insert belongs to a different PDF.")
         
         ok = pdfium_c.FPDFPage_InsertObject(self, pageobj)
-        # Detach the finalizer regardless of what FPDFPage_InsertObject() returned, to never risk a double deletion, with the *theoretical* possibility of leaking if bool(ok) is False arguably being the lesser evil.
+        # Detach the finalizer regardless of what FPDFPage_InsertObject() returned, to never risk a double deletion, with the *theoretical* idea of maybe leaking if bool(ok) were False arguably being the lesser evil.
         pageobj._detach_finalizer()
         if not ok and not PDFIUM_INFO.build < 7809:
             raise PdfiumError("Failed to insert object.")
@@ -311,7 +311,7 @@ class PdfPage (pdfium_i.AutoCloseable):
             if not raw_obj:
                 raise PdfiumError("Failed to get pageobject.")
             
-            # Don't register as child object, because the lifetime of pageobjects that are part of a page is managed by pdfium. The parent page should remain alive while a pageobject is used, but it seems unjustified to store countless of weakrefs just to lock pageobjects when the parent page is closed.
+            # Don't register as child object. The scope of pageobjects that are part of a page is managed by pdfium anyway, so it's not worth allocating weakrefs.
             helper_obj = PdfObject(raw_obj, page=self, pdf=self.pdf, container=form, level=level, textpage=textpage)  # tracked=False
             if not filter or helper_obj.type in filter:
                 yield helper_obj
