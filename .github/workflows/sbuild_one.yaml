@@ -116,7 +116,6 @@ jobs:
           CPU_PARAM: ${{ inputs.target_cpu && format('--target-cpu {0}', inputs.target_cpu) }}
           OS_PARAM: ${{ inputs.target_os && format('--target-os {0}', inputs.target_os) }}
           BUILD_PARAMS: ${{ inputs.build_params }}
-          LEGACY_GCC: ${{ (inputs.runner_os == 'ubuntu-24.04-arm') && 1 || 0 }}
       
       - name: Build wheel
         run: python3 -m build -wxn
