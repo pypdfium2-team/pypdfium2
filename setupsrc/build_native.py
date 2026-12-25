@@ -99,21 +99,21 @@ gcc_toolchain("default") {
 
 class DepsFetcher:
     
-    def __init__(self, deps_info, vendor_deps):
+    def __init__(self, deps_info, vendor_deps=None, may_force_repo=False):
         self.deps_info = deps_info
         self.vendor_deps = vendor_deps
+        self.may_force_repo = may_force_repo
         self.need_unbundler = False
 
-    def fetch(self, name, target_dir, reset=False):
+    def fetch(self, name, target_dir, reset=False, force_repo=False):
         if target_dir.exists():
-            if reset:
-                if (target_dir/".git").exists():
-                    log(f"{target_dir.name}: Discarding unstaged changes as per --reset option.")
-                    run_cmd(["git", "restore", "."], cwd=target_dir)
-                    return True
-                else:
-                    # Directory exists but does not hold the repository. This may happen after unbundling (see below). In that case, delete the directory and proceed. (We do this only if reset is True to not accidentally destroy anything.)
-                    shutil.rmtree(target_dir)
+            if force_repo and not (target_dir/".git").exists():
+                # Directory exists but does not hold the repository. This may happen after unbundling (see below). In that case, delete the directory and proceed.
+                shutil.rmtree(target_dir)
+            elif reset:
+                log(f"{target_dir.name}: Discarding unstaged changes as per --reset option.")
+                run_cmd(["git", "restore", "."], cwd=target_dir)
+                return True
             else:
                 return False
         mkdir(target_dir)
@@ -131,7 +131,7 @@ class DepsFetcher:
 
     def fetch_or_unbundle(self, name, target_dir, **kwargs):
         if name in self.vendor_deps:
-            return self.fetch(name, target_dir, **kwargs)
+            return self.fetch(name, target_dir, force_repo=self.may_force_repo, **kwargs)
         else:
             # unbundle (alternatively, we might call build/linux/unbundle/replace_gn_files.py --system-libraries ...)
             target_dir.mkdir(exist_ok=True)
@@ -240,7 +240,7 @@ def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_pat
     full_ver, pdfium_rev, chromium_rev = handle_sbuild_vers(short_ver)
     
     # pass through reset only for the repositories we actually patch
-    df = DepsFetcher({"pdfium": pdfium_rev}, None)
+    df = DepsFetcher({"pdfium": pdfium_rev})
     patch_pdfium = df.fetch("pdfium", PDFIUM_DIR, reset=reset)
     if patch_pdfium:
         shared_autopatches(PDFIUM_DIR, nonstatic=(not is_pyodide), system_python=True)
@@ -255,7 +255,7 @@ def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_pat
             git_apply_patch(PatchDir/"unknown_cpu.patch", cwd=PDFIUM_DIR)
             git_apply_patch(PatchDir/"wasm"/"pdfium.patch", cwd=PDFIUM_DIR)
     
-    df = DepsFetcher(deps_info, vendor_deps)
+    df = DepsFetcher(deps_info, vendor_deps, may_force_repo=reset)
     do_patches = df.fetch("build", PDFIUM_DIR_build, reset=reset)
     # Create pseudo gclient config included by //build
     (PDFIUM_DIR_build/"config"/"gclient_args.gni").write_text("""\
