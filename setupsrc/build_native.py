@@ -103,7 +103,6 @@ class DepsFetcher:
         self.deps_info = deps_info
         self.vendor_deps = vendor_deps
         self.may_force_repo = may_force_repo
-        self.need_unbundler = False
 
     def fetch(self, name, target_dir, reset=False, force_repo=False):
         if target_dir.exists():
@@ -125,18 +124,18 @@ class DepsFetcher:
         run_cmd(["git", "-c", "advice.detachedHead=false", "checkout", "FETCH_HEAD"], cwd=target_dir)
         return True
     
-    def fetch_or_skip(self, name, target_dir, **kwargs):
+    def fetch_or_skip(self, name, target_dir, reset=False):
         if name in self.vendor_deps:
-            return self.fetch(name, target_dir, **kwargs)
+            return self.fetch(name, target_dir, reset=reset)
 
-    def fetch_or_unbundle(self, name, target_dir, **kwargs):
+    def fetch_or_unbundle(self, name, target_dir, reset=False, unbundle_dir=None):
         if name in self.vendor_deps:
-            return self.fetch(name, target_dir, force_repo=self.may_force_repo, **kwargs)
+            return self.fetch(name, target_dir, force_repo=self.may_force_repo, reset=reset)
         else:
             # unbundle (alternatively, we might call build/linux/unbundle/replace_gn_files.py --system-libraries ...)
             target_dir.mkdir(exist_ok=True)
-            shutil.copyfile(PDFIUM_DIR_build/"linux"/"unbundle"/f"{name}.gn", target_dir/"BUILD.gn")
-            self.need_unbundler = True
+            unbundle_dir = unbundle_dir or target_dir
+            shutil.copyfile(PDFIUM_DIR_build/"linux"/"unbundle"/f"{name}.gn", unbundle_dir/"BUILD.gn")
             return False
 
 
@@ -338,14 +337,14 @@ checkout_libpng = true\
     df.fetch_or_skip("harfbuzz", PDFIUM_3RDPARTY/"harfbuzz"/"src")
     df.fetch_or_unbundle("icu", PDFIUM_3RDPARTY/"icu")
     df.fetch_or_unbundle("simdutf", PDFIUM_3RDPARTY/"simdutf")
-    df.fetch_or_unbundle("highway", PDFIUM_3RDPARTY/"highway"/"src")
+    df.fetch_or_unbundle("highway", PDFIUM_3RDPARTY/"highway"/"src", unbundle_dir=PDFIUM_3RDPARTY/"highway")
     df.fetch_or_unbundle("libyuv", PDFIUM_3RDPARTY/"libyuv")
 
     if with_tests:
         df.fetch("gtest", PDFIUM_3RDPARTY/"googletest"/"src")
         df.fetch("test_fonts", PDFIUM_3RDPARTY/"test_fonts")
     
-    if df.need_unbundler:
+    if "icu" not in vendor_deps:
         assert not IGNORE_FULLVER, "Need to know the full version to get missing scripts from chromium"
         _get_shimheaders_tool(PDFIUM_DIR, rev=chromium_rev)
     
