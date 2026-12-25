@@ -322,6 +322,8 @@ checkout_libpng = true\
         do_patches = df.fetch("nasm_source", PDFIUM_3RDPARTY/"nasm")
         if do_patches:
             git_apply_patch(PatchDir/"nasm_stdbool.patch", cwd=PDFIUM_3RDPARTY/"nasm")
+    else:
+        git_apply_patch(PatchDir/"system_libjpeg.patch", cwd=PDFIUM_DIR)
     if "libpng" in vendor_deps:
         df.fetch("libpng", PDFIUM_3RDPARTY/"libpng")
     if "zlib" in vendor_deps:
