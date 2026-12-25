@@ -37,8 +37,8 @@ DEPS_URLS = dict(
     zlib        = _CR_PREFIX + "chromium/src/third_party/zlib",
     harfbuzz    = _CR_PREFIX + "external/github.com/harfbuzz/harfbuzz",
     simdutf     = _CR_PREFIX + "chromium/src/third_party/simdutf",
-    highway     = _CR_PREFIX + "external/github.com/google/highway",
     libyuv      = _CR_PREFIX + "libyuv/libyuv",
+    highway     = _CR_PREFIX + "external/github.com/google/highway",
     # unittests
     gtest      = _CR_PREFIX + "external/github.com/google/googletest",
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
@@ -107,9 +107,13 @@ class DepsFetcher:
     def fetch(self, name, target_dir, reset=False):
         if target_dir.exists():
             if reset:
-                log(f"{target_dir.name}: Discarding unstaged changes as per --reset option.")
-                run_cmd(["git", "restore", "."], cwd=target_dir)
-                return True
+                if (target_dir/".git").exists():
+                    log(f"{target_dir.name}: Discarding unstaged changes as per --reset option.")
+                    run_cmd(["git", "restore", "."], cwd=target_dir)
+                    return True
+                else:
+                    # Directory exists but does not hold the repository. This may happen after unbundling (see below). In that case, delete the directory and proceed. (We do this only if reset is True to not accidentally destroy anything.)
+                    shutil.rmtree(target_dir)
             else:
                 return False
         mkdir(target_dir)
@@ -125,9 +129,9 @@ class DepsFetcher:
         if name in self.vendor_deps:
             return self.fetch(name, target_dir, **kwargs)
 
-    def fetch_or_unbundle(self, name, target_dir, reset=False):
+    def fetch_or_unbundle(self, name, target_dir, **kwargs):
         if name in self.vendor_deps:
-            return self.fetch(name, target_dir, reset=reset)
+            return self.fetch(name, target_dir, **kwargs)
         else:
             # unbundle (alternatively, we might call build/linux/unbundle/replace_gn_files.py --system-libraries ...)
             target_dir.mkdir(exist_ok=True)
@@ -171,7 +175,7 @@ def handle_deps(config, vendor_deps, with_tests):
     else:
         config["use_custom_libcxx"] = False
     
-    for dep in ("icu", "highway", "simdutf", "libyuv"):
+    for dep in ("icu", "simdutf", "libyuv", "highway"):
         if dep in vendor_deps:
             deps_fields.append(dep)
     
@@ -213,7 +217,7 @@ def handle_deps(config, vendor_deps, with_tests):
     
     return _DeferredDeps(deps_fields)
 
-VendorByDefault = ("highway", "libyuv")
+VendorByDefault = ("libyuv", "highway")
 VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 
 
@@ -473,7 +477,7 @@ def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=Non
             clang_path = Host.usr
         clang_ver = get_clang_version(clang_path)
         if clang_ver < 22 and not is_pyodide:
-            log("Warning: Clang below version 22 is not supported with upstream's clang config - implicitly switching to --clang-as-gcc mode. (If you mean to manually patch pdfium's //build for compatibility with older clang (possible, but no fun to maintain), feel free to disable this check.)")
+            log("Warning: Clang below version 22 is not supported with upstream's clang config - implicitly switching to --clang-as-gcc mode. (If that's not what you want, manually patch pdfium's //build and take out this check.)")
             clang_as_gcc = True
             clang_ver = None
         if clang_as_gcc:
