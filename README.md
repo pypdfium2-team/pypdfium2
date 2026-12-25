@@ -177,7 +177,7 @@ Or for the native build, on a contemporary version of Ubuntu, you could do e.g.:
 ```bash
 # Install dependencies
 python -m pip install --group gn  # see above
-sudo apt-get install ninja-build libfreetype-dev liblcms2-dev libjpeg-dev libopenjp2-7-dev libpng-dev libtiff-dev zlib1g-dev libicu-dev libglib2.0-dev libharfbuzz-dev  # generate-ninja
+sudo apt-get install -y ninja-build libfreetype-dev liblcms2-dev libjpeg-dev libopenjp2-7-dev libpng-dev zlib1g-dev libicu-dev libtiff-dev libglib2.0-dev libharfbuzz-dev libsimdutf-dev  # generate-ninja
 ```
 ```bash
 # Build with GCC
