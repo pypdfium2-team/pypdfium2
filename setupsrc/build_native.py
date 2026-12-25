@@ -618,8 +618,10 @@ Some params take a default from an environment variable, for easy passthrough wi
             args.vendor_deps = set(args.vendor_deps)
             # always vendor these unless explicitly in --no-vendor
             args.vendor_deps.update(VendorByDefault)
-        if args.no_vendor:
-            args.vendor_deps -= set(args.no_vendor)
+    else:
+        args.vendor_deps = set(VendorByDefault)
+    if args.no_vendor:
+        args.vendor_deps -= set(args.no_vendor)
     del args.no_vendor
     
     return args
