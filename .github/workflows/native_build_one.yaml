@@ -20,7 +20,7 @@ on:
         default: ''
       vendor:
         type: string
-        default: 'icu'
+        default: ''
       test_pdfium:
         type: boolean
         default: true

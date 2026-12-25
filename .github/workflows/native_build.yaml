@@ -13,7 +13,7 @@ on:
         default: ''
       vendor:
         type: string
-        default: 'icu'
+        default: ''
       gcc:
         type: boolean
         default: true
