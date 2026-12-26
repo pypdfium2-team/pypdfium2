@@ -19,7 +19,7 @@ PDFiumDir = SBDir / "pdfium"
 PDFiumDir_build = PDFiumDir / "build"
 PDFiumOutDir = PDFiumDir / "out" / "Default"
 
-PORTABLE_MODE = int(os.environ.get("PORTABLE_MODE", 0)) or not (Host.platform == PlatNames.linux_x64 or Host.system in (SysNames.windows, SysNames.darwin))
+PORTABLE_MODE = bool(int(os.environ.get("PORTABLE_MODE", 0))) or not (Host.platform == PlatNames.linux_x64 or Host.system in (SysNames.windows, SysNames.darwin))
 
 # run `gn args --list out/Default/` for build config docs
 
