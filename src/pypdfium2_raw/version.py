@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
-# TODO(future) add bindings info (e.g. ctypesgen version, reference/generated, runtime libpaths)
+# TODO add bindings info (e.g. ctypesgen version, reference/generated, runtime libpaths) ?
 
 __all__ = ("PDFIUM_INFO", )
 
 import json
 from pathlib import Path
 
+_NaN = float("nan")
 
 class _version_class:
     
@@ -16,45 +17,34 @@ class _version_class:
             data = json.load(buf)
         for k, v in data.items():
             setattr(self, k, v)
-        self.api_tag = tuple(data[k] for k in self._TAG_FIELDS)
         self._hook()
-        self.version = self.tag + self.desc
+        self.version = self.tag
+        if self.desc:
+            self.version += f"+{self.desc}"
     
     def __repr__(self):
         return self.version
-    
-    def _craft_tag(self):
-        return ".".join(str(v) for v in self.api_tag)
-    
-    def _craft_desc(self, *suffixes):
-        
-        local_ver = []
-        if self.n_commits != 0:
-            local_ver.append(str(self.hash)[:12])  # str(self.n_commits), 
-        local_ver += suffixes
-        
-        desc = ""
-        if local_ver:
-            desc += "+" + ".".join(local_ver)
-        return desc
-
 
 class _version_pdfium (_version_class):
     
     _FILE = Path(__file__).parent / "version.json"
-    _TAG_FIELDS = ("major", "minor", "build", "patch")
+    major, minor, patch = _NaN, _NaN, _NaN  # deprecated
     
-    def _hook(self):
-        
-        self.flags = tuple(self.flags)
-        self.tag = self._craft_tag()
-        
-        self.desc = self._craft_desc()
+    def _make_desc(self):
+        desc = ""
+        if self.n_commits != 0:
+            desc += self.hash[:12]
         if self.flags:
-            self.desc += f":{','.join(self.flags)}"
+            desc += f":{','.join(self.flags)}"
         if self.origin != "pdfium-binaries":
-            self.desc += f"@{self.origin}"
+            desc += f"@{self.origin}"
+        return desc
 
+    def _hook(self):
+        self.flags = tuple(self.flags)  # cast
+        self.desc = self._make_desc()
+        self.tag = str(self.build)  # deprecated
+        self.api_tag = (_NaN, _NaN, self.build, _NaN)  # deprecated
 
 PDFIUM_INFO = _version_pdfium()
 """
@@ -69,17 +59,8 @@ Attributes:
         Version ciphers joined as string.
     desc (str):
         Descriptors (origin, flags) as string.
-    api_tag (tuple[int]):
-        Version ciphers grouped as tuple.
-    major (int):
-        Chromium major cipher.
-    minor (int):
-        Chromium minor cipher.
     build (int):
-        Chromium/pdfium build cipher.
-        This value uniquely identifies the pdfium version.
-    patch (int):
-        Chromium patch cipher.
+        Chromium/pdfium build cipher. This value identifies the pdfium version.
     n_commits (int):
         Number of commits after tag at install time. 0 for tagged build commit. ``NaN`` when undetermined.
     hash (str | None):
@@ -91,4 +72,7 @@ Attributes:
 
 .. versionchanged:: 5.16
     :attr:`.hash` is now unconditionally set to the full SHA for sourcebuilds. (In prior versions, it was only set if :attr:`.n_commits` > 0 and truncated.)
+
+.. versionchanged:: 5.17
+    `major`, `minor`, `patch`, `tag`, `api_tag` are deprecated. `desc` no longer starts with "+".
 """

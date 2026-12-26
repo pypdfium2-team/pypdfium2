@@ -2,8 +2,6 @@
 # SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
-# NOTE: unless otherwise noted, "version" refers to the short version in this file
-
 import sys
 import shutil
 import tarfile
@@ -18,9 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from base import *
 
 
-def urlretrieve(url, fp, *args, **kwargs):
+def urlretrieve(url, fp):
     log(f"{url!r} -> {str(fp)!r}")
-    url_request.urlretrieve(url, fp, *args, **kwargs)
+    url_request.urlretrieve(url, fp)
 
 def clear_data(download_files):
     for pl_name in download_files:
@@ -60,19 +58,6 @@ def do_download(platforms, version, use_v8, max_workers):
     return archives
 
 
-def _parse_ver_file(buffer, short_ver):
-    full_ver = PdfiumVer._vdict.get(short_ver, None)
-    if full_ver:
-        return full_ver
-    content = buffer.read().decode().strip()
-    full_ver = [int(l.split("=")[-1].strip()) for l in content.split("\n")]
-    full_ver = PdfiumVer.scheme(*full_ver)
-    assert full_ver.build == short_ver
-    PdfiumVer._vdict[full_ver.build] = full_ver
-    log(f"Resolved {short_ver} -> {full_ver} (by pdfium-binaries VERSION)")
-    return full_ver
-
-
 def _extract_licenses(tar, pl_dir):
     licenses_dir = pl_dir/"BUILD_LICENSES"
     mkdir(licenses_dir)
@@ -97,8 +82,7 @@ def do_extract(archives, version, flags):
                 log(f"Extracting pdfium headers from pdfium-binaries {pl_name} tarball")
                 tar_extract_headers(tar, headers_dir, prefix="include/")
                 have_headers = True
-            full_ver = _parse_ver_file(tar.extractfile("VERSION"), version)
-            write_pdfium_info(pl_dir, full_ver, origin="pdfium-binaries", flags=flags)
+            write_pdfium_info(pl_dir, version, origin="pdfium-binaries", flags=flags)
             _extract_licenses(tar, pl_dir)
         arc_path.unlink()
 
@@ -124,21 +108,10 @@ def do_verify(verify, archives, version):
         run_cmd(["gh", "attestation", "verify", str(artifact_path), "-R", "bblanchon/pdfium-binaries", "-b", str(attest_path), "--custom-trusted-root", str(trusted_root)], cwd=DataDir, check=True)
 
 
-def postprocess_android():
-    # see https://wiki.termux.com/wiki/FAQ#Why_does_a_compiled_program_show_warnings
-    elf_cleaner = shutil.which("termux-elf-cleaner")
-    if elf_cleaner:
-        log("Invoking termux-elf-cleaner to clean up possible linker warnings...")
-        libpath = DataDir / Host.platform / libname_for_system(Host.system)
-        run_cmd([elf_cleaner, str(libpath)], cwd=None)
-    else:
-        log("If you are on Termux, consider installing termux-elf-cleaner to clean up possible linker warnings.")
-
-
 def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     
     if not version or version == "latest":
-        version = PdfiumVer.get_latest()
+        version = PdfiumVer.get_latest_pbin()
     elif version == "pinned":
         version = PdfiumVer.pinned
     else:
@@ -152,16 +125,13 @@ def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     clear_data(platforms)
     archives = do_download(platforms, version, use_v8, max_workers)
     do_verify(verify, archives, version)
-    
     do_extract(archives, version, flags)
-    if Host.system == SysNames.android and Host.platform in platforms:
-        postprocess_android()
     
     # return the resolved version to the caller
     return version
 
 
-# low-level interface for internal use - end users should go with cached, higher-level emplace.py or setup.py instead
+# low-level interface for testing - end users should go with cached, higher-level emplace.py or setup.py instead
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(
