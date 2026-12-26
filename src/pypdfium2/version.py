@@ -6,32 +6,29 @@ __all__ = ("PYPDFIUM_INFO", "PDFIUM_INFO")
 from pathlib import Path
 from pypdfium2_raw.version import _version_class, PDFIUM_INFO
 
-
-def _with_sep(add, sep, curr):
-    return f"{sep}{add}" if curr else add
-
 class _version_pypdfium2 (_version_class):
     
     _FILE = Path(__file__).parent / "version.json"
     _TAG_FIELDS = ("major", "minor", "patch")
     
+    def _produce_desc(self):
+        desc = ""
+        if self.n_commits != 0:
+            desc += f"+{self.n_commits}.{self.hash}"
+        if self.dirty:
+            desc += ("." if desc else "+") + "dirty"
+        if self.data_source != "git":
+            desc += f":{self.data_source}"
+        if self.is_editable:
+            desc += "@editable"
+        return desc
+
     def _hook(self):
-        
         self.api_tag = tuple(getattr(self, k) for k in self._TAG_FIELDS)
         self.tag = ".".join(str(v) for v in self.api_tag)
         if self.beta is not None:
             self.tag += f"b{self.beta}"
-        
-        self.desc = ""
-        if self.n_commits != 0:
-            self.desc += f"+{self.n_commits}.{self.hash}"
-        if self.dirty:
-            self.desc += ("." if self.desc else "+") + "dirty"
-        if self.data_source != "git":
-            self.desc += f":{self.data_source}"
-        if self.is_editable:
-            self.desc += "@editable"
-
+        self.desc = self._produce_desc()
 
 PYPDFIUM_INFO = _version_pypdfium2()
 """
@@ -39,7 +36,7 @@ pypdfium2 helpers version.
 
 It is suggesed to compare against *api_tag* and possibly also *beta* (see below).
 
-Attributes:
+Parameters:
     version (str):
         Joined tag and desc, forming the full version.
     tag (str):
@@ -71,7 +68,6 @@ Attributes:
         True for editable install, False otherwise. None if unknown.\n
         If True, the version info is the one captured at install time. An arbitrary number of forward or reverse changes may have happened since.
 """
-
 
 # Freeze the base class after we have constructed the instance objects
 def _frozen_setattr(self, name, value):
