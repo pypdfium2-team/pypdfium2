@@ -20,7 +20,7 @@ class _version_class:
         self._hook()
         self.version = self.tag
         if self.desc:
-            self.version += f"+{self.desc}"
+            self.version += self.desc
     
     def __repr__(self):
         return self.version
@@ -33,7 +33,7 @@ class _version_pdfium (_version_class):
     def _make_desc(self):
         desc = ""
         if self.n_commits != 0:
-            desc += self.hash[:12]
+            desc += f"+{self.n_commits}.{self.hash[:12]}"
         if self.flags:
             desc += f":{','.join(self.flags)}"
         if self.origin != "pdfium-binaries":
@@ -74,5 +74,5 @@ Attributes:
     :attr:`.hash` is now unconditionally set to the full SHA for sourcebuilds. (In prior versions, it was only set if :attr:`.n_commits` > 0 and truncated.)
 
 .. versionchanged:: 5.17
-    `major`, `minor`, `patch`, `tag`, `api_tag` are deprecated. `desc` no longer starts with "+".
+    `major`, `minor`, `patch`, `tag`, `api_tag` are deprecated.
 """

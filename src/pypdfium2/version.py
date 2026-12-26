@@ -24,9 +24,9 @@ class _version_pypdfium2 (_version_class):
         
         self.desc = ""
         if self.n_commits != 0:
-            self.desc += f"{self.n_commits}.{self.hash}"
+            self.desc += f"+{self.n_commits}.{self.hash}"
         if self.dirty:
-            self.desc += _with_sep("dirty", ".", self.desc)
+            self.desc += ("." if self.desc else "+") + "dirty"
         if self.data_source != "git":
             self.desc += f":{self.data_source}"
         if self.is_editable:
@@ -70,9 +70,6 @@ Attributes:
     is_editable (bool | None):
         True for editable install, False otherwise. None if unknown.\n
         If True, the version info is the one captured at install time. An arbitrary number of forward or reverse changes may have happened since.
-
-.. versionchanged:: 5.17
-    `desc` no longer starts with "+".
 """
 
 
