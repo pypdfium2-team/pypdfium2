@@ -9,40 +9,55 @@ from ctypes import *
 
 # -- Begin library loader --
 
-import sys
 import ctypes
 import ctypes.util
+import sys
 import os.path
-import pathlib
+from pathlib import Path
 
-if sys.platform.startswith(("win32", "cygwin", "msys")):
-    _LIB_PREFIX, _LIB_SUFFIX = "", "dll"
-elif sys.platform.startswith(("darwin", "ios")):
-    _LIB_PREFIX, _LIB_SUFFIX = "lib", "dylib"
-else:  # assume unix-like naming pattern
-    _LIB_PREFIX, _LIB_SUFFIX = "lib", "so"
-
-def _get_library(name, dllclass, libpaths, search_sys):
+class _Loader:
     
-    for lpath in libpaths:
-        if os.path.dirname(lpath):
-            lpath = pathlib.Path(lpath)
-            if not lpath.is_absolute():
-                lpath = (pathlib.Path(__file__).parent / lpath).resolve(strict=False)
-            lpath = lpath.parent / lpath.name.format(prefix=_LIB_PREFIX, name=name, suffix=_LIB_SUFFIX)
-            if lpath.exists():
-                return dllclass(str(lpath))
-        else:
-            try:
-                return dllclass(lpath)
-            except OSError:
-                pass
+    _CONSIDER_LINK = None
+    if sys.platform.startswith(("win32", "cygwin", "msys")):
+        _PREFIX, _SUFFIX = "", "dll"
+    elif sys.platform.startswith("darwin"):
+        _PREFIX, _SUFFIX = "lib", "dylib"
+    elif sys.platform.startswith("ios"):
+        _PREFIX, _SUFFIX = "lib", "dylib"
+        _CONSIDER_LINK = ".fwork"
+    else:  # assume unix-like naming pattern
+        _PREFIX, _SUFFIX = "lib", "so"
     
-    lpath = ctypes.util.find_library(name) if search_sys else None
-    if not lpath:
-        raise ImportError(f"Could not find library {name!r} (libpaths={libpaths}, search_sys={search_sys})")
+    @classmethod
+    def _resolve_lpath(cls, lpath, name):
+        if not lpath.is_absolute():
+            lpath = (Path(__file__).parent / lpath).resolve(strict=False)
+        lpath = lpath.parent / lpath.name.format(prefix=cls._PREFIX, name=name, suffix=cls._SUFFIX)
+        if lpath.exists():
+            return lpath
+        if cls._CONSIDER_LINK:
+            lpath_link = lpath.with_suffix(cls._CONSIDER_LINK)
+            if lpath_link.exists():
+                return Path(lpath_link.read_text().strip())
     
-    return dllclass(lpath)
+    @classmethod
+    def get_library(cls, name, dllclass, libpaths, search_sys):
+        for lpath in libpaths:
+            if os.path.dirname(lpath):
+                lpath = cls._resolve_lpath(Path(lpath), name)
+                if lpath:
+                    return dllclass(str(lpath))
+            else:
+                try:
+                    return dllclass(lpath)
+                except OSError:
+                    continue
+        
+        lpath = ctypes.util.find_library(name) if search_sys else None
+        if not lpath:
+            raise ImportError(f"Could not find library {name!r} (libpaths={libpaths}, search_sys={search_sys})")
+        
+        return dllclass(lpath)
 
 _libs = {}
 
@@ -64,19 +79,35 @@ def UNCHECKED(t):
 
 # Load library 'pdfium'
 
-_libs['pdfium'] = _get_library(
+_libs['pdfium'] = _Loader.get_library(
     name = 'pdfium',
     dllclass = ctypes.CDLL,
     libpaths = ('./{prefix}{name}.{suffix}', '/usr/lib64/libreoffice/program/libpdfiumlo.so', '/usr/lib/libreoffice/program/libpdfiumlo.so', '/usr/local/lib64/libreoffice/program/libpdfiumlo.so', '/usr/local/lib/libreoffice/program/libpdfiumlo.so'),
     search_sys = True,
 )
 
+del _Loader, Path
+
 
 # -- Begin header members --
 
+__uint8_t = c_ubyte
+
+__uint16_t = c_ushort
+
+__uint32_t = c_uint
+
+__time_t = c_long
+
+uint8_t = __uint8_t
+
+uint16_t = __uint16_t
+
+uint32_t = __uint32_t
+
 HDC = POINTER(None)
 
-enum_anon_2 = c_int
+enum_anon_3 = c_int
 
 FPDF_TEXTRENDERMODE_UNKNOWN = (-1)
 
@@ -98,7 +129,7 @@ FPDF_TEXTRENDERMODE_CLIP = 7
 
 FPDF_TEXTRENDERMODE_LAST = FPDF_TEXTRENDERMODE_CLIP
 
-FPDF_TEXT_RENDERMODE = enum_anon_2
+FPDF_TEXT_RENDERMODE = enum_anon_3
 
 class struct_fpdf_action_t__ (Structure):
     pass
@@ -365,21 +396,21 @@ FPDF_ANNOT_APPEARANCEMODE = c_int
 
 FPDF_OBJECT_TYPE = c_int
 
-enum_anon_3 = c_int
+enum_anon_4 = c_int
 
 FPDF_RENDERERTYPE_AGG = 0
 
 FPDF_RENDERERTYPE_SKIA = 1
 
-FPDF_RENDERER_TYPE = enum_anon_3
+FPDF_RENDERER_TYPE = enum_anon_4
 
-enum_anon_4 = c_int
+enum_anon_5 = c_int
 
 FPDF_FONTBACKENDTYPE_FREETYPE = 0
 
 FPDF_FONTBACKENDTYPE_FONTATIONS = 1
 
-FPDF_FONT_BACKEND_TYPE = enum_anon_4
+FPDF_FONT_BACKEND_TYPE = enum_anon_5
 
 class struct_FPDF_LIBRARY_CONFIG_ (Structure):
     __slots__ = ('version', 'm_pUserFontPaths', 'm_pIsolate', 'm_v8EmbedderSlot', 'm_pPlatform', 'm_RendererType', 'm_FontLibraryType', 'm_BrotliEnabled', 'm_IsolatePerDocument')
@@ -418,6 +449,13 @@ if hasattr(_libs['pdfium'], 'FPDF_SetSandBoxPolicy'):
     FPDF_SetSandBoxPolicy.argtypes = (FPDF_DWORD, FPDF_BOOL)
     FPDF_SetSandBoxPolicy.restype = None
 
+FPDF_ENTROPY_SOURCE = CFUNCTYPE(UNCHECKED(FPDF_BOOL), POINTER(uint8_t), c_size_t)
+
+if hasattr(_libs['pdfium'], 'FPDF_SetEntropySource'):
+    FPDF_SetEntropySource = _libs['pdfium']['FPDF_SetEntropySource']
+    FPDF_SetEntropySource.argtypes = (FPDF_ENTROPY_SOURCE, )
+    FPDF_SetEntropySource.restype = None
+
 if hasattr(_libs['pdfium'], 'FPDF_SetPrintMode'):
     FPDF_SetPrintMode = _libs['pdfium']['FPDF_SetPrintMode']
     FPDF_SetPrintMode.argtypes = (c_int, )
@@ -438,16 +476,16 @@ if hasattr(_libs['pdfium'], 'FPDF_LoadMemDocument64'):
     FPDF_LoadMemDocument64.argtypes = (POINTER(None), c_size_t, FPDF_BYTESTRING)
     FPDF_LoadMemDocument64.restype = FPDF_DOCUMENT
 
-class struct_anon_5 (Structure):
+class struct_anon_6 (Structure):
     __slots__ = ('m_FileLen', 'm_GetBlock', 'm_Param')
 
-struct_anon_5._fields_ = (
+struct_anon_6._fields_ = (
     ('m_FileLen', c_ulong),
     ('m_GetBlock', CFUNCTYPE(UNCHECKED(c_int), POINTER(None), c_ulong, POINTER(c_ubyte), c_ulong)),
     ('m_Param', POINTER(None)),
 )
 
-FPDF_FILEACCESS = struct_anon_5
+FPDF_FILEACCESS = struct_anon_6
 
 class struct_FPDF_FILEHANDLER_ (Structure):
     __slots__ = ('clientData', 'Release', 'GetSize', 'ReadBlock', 'WriteBlock', 'Flush', 'Truncate')
@@ -736,7 +774,7 @@ if hasattr(_libs['pdfium'], 'FPDF_BStr_Clear'):
     FPDF_BStr_Clear.argtypes = (POINTER(FPDF_BSTR), )
     FPDF_BStr_Clear.restype = FPDF_RESULT
 
-enum_anon_6 = c_int
+enum_anon_7 = c_int
 
 FPDF_TEXTDIR_UNKNOWN = 0
 
@@ -746,7 +784,7 @@ FPDF_TEXTDIR_LTR = 2
 
 FPDF_TEXTDIR_RTL = 3
 
-FPDF_TEXT_DIRECTION = enum_anon_6
+FPDF_TEXT_DIRECTION = enum_anon_7
 
 class struct__IPDF_JsPlatform (Structure):
     __slots__ = ('version', 'app_alert', 'app_beep', 'app_response', 'Doc_getFilePath', 'Doc_mail', 'Doc_print', 'Doc_submitForm', 'Doc_gotoPage', 'Field_browse', 'm_pFormfillinfo', 'm_isolate', 'm_v8EmbedderSlot')
@@ -1538,13 +1576,13 @@ if hasattr(_libs['pdfium'], 'FPDFAvail_IsLinearized'):
     FPDFAvail_IsLinearized.argtypes = (FPDF_AVAIL, )
     FPDFAvail_IsLinearized.restype = c_int
 
-enum_anon_7 = c_int
+enum_anon_8 = c_int
 
 FILEIDTYPE_PERMANENT = 0
 
 FILEIDTYPE_CHANGING = 1
 
-FPDF_FILEIDTYPE = enum_anon_7
+FPDF_FILEIDTYPE = enum_anon_8
 
 if hasattr(_libs['pdfium'], 'FPDFBookmark_GetFirstChild'):
     FPDFBookmark_GetFirstChild = _libs['pdfium']['FPDFBookmark_GetFirstChild']
@@ -1690,20 +1728,6 @@ if hasattr(_libs['pdfium'], 'FPDF_GetPageLabel'):
     FPDF_GetPageLabel = _libs['pdfium']['FPDF_GetPageLabel']
     FPDF_GetPageLabel.argtypes = (FPDF_DOCUMENT, c_int, POINTER(None), c_ulong)
     FPDF_GetPageLabel.restype = c_ulong
-
-__uint8_t = c_ubyte
-
-__uint16_t = c_ushort
-
-__uint32_t = c_uint
-
-__time_t = c_long
-
-uint8_t = __uint8_t
-
-uint16_t = __uint16_t
-
-uint32_t = __uint32_t
 
 class struct_FPDF_IMAGEOBJ_METADATA (Structure):
     __slots__ = ('width', 'height', 'horizontal_dpi', 'vertical_dpi', 'bits_per_pixel', 'colorspace', 'marked_content_id')
