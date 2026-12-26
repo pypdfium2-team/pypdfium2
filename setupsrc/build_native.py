@@ -168,14 +168,14 @@ def handle_deps(config, vendor_deps, with_tests):
     
     deps_fields = ["build", "abseil", "fast_float", "dragonbox"]
     
+    for dep in ("icu", "simdutf", "libyuv", "highway"):
+        if dep in vendor_deps:
+            deps_fields.append(dep)
+    
     if "libc++" in vendor_deps:
         deps_fields += ("buildtools", "libcxx", "libcxxabi", "llvm_libc")
     else:
         config["use_custom_libcxx"] = False
-    
-    for dep in ("icu", "simdutf", "libyuv", "highway"):
-        if dep in vendor_deps:
-            deps_fields.append(dep)
     
     if "freetype" in vendor_deps:
         deps_fields.append("freetype")
