@@ -450,10 +450,7 @@ class _host_platform:
                 ("mips64", "mips64le"),
                 ("mips", "mipsle")
             )
-            for prefix, resolved_mach in prefix_map:
-                if mach.startswith(prefix):
-                    mach = resolved_mach
-                    break
+            mach = next((m for p, m in prefix_map if mach.startswith(p)), mach)
             if self.is_32bit:
                 mach = {"x86_64": "i686", "aarch64": "armv8l", "mips64le": "mipsle"}.get(mach, mach)
             if mach == "x86_64":
