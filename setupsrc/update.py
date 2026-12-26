@@ -131,7 +131,7 @@ def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     return version
 
 
-# low-level interface for internal use - end users should go with cached, higher-level emplace.py or setup.py instead
+# low-level interface for testing - end users should go with cached, higher-level emplace.py or setup.py instead
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(
