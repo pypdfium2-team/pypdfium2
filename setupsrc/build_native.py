@@ -256,10 +256,10 @@ def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_
     df = DepsFetcher(deps_info, vendor_deps, may_force_repo=reset)
     do_patches = df.fetch("build", PDFIUM_DIR_build, reset=reset)
     # Create pseudo gclient config included by //build
-    (PDFIUM_DIR_build/"config"/"gclient_args.gni").write_text("""\
-build_with_chromium = false
-checkout_libpng = true\
-""")
+    (PDFIUM_DIR_build/"config"/"gclient_args.gni").write_text("\n".join((
+        "build_with_chromium = false",
+        "checkout_libpng = true",
+    )))
     if compiler is Compiler.gcc:  # regardless of do_patches
         # declare custom GCC toolchain
         mkdir(CUSTOM_TOOLCHAIN_DIR)

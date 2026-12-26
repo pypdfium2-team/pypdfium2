@@ -93,6 +93,13 @@ def dl_pdfium(do_update, revision, target_os, orig_path):
     if PORTABLE_MODE:
         # remove depot_tools from PATH after checkout phase, gn/ninja wrappers don't seem portable
         os.environ["PATH"] = orig_path
+        # gclient may have failed to create this
+        gclient_file = PDFiumDir_build/"config"/"gclient_args.gni"
+        if not gclient_file.exists():
+            gclient_file.write_text("\n".join((
+                "build_with_chromium = false",
+                "checkout_libpng = true"
+            )))
     
     return do_update
 
