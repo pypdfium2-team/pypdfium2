@@ -10,8 +10,6 @@ from pathlib import Path
 
 _NaN = float("nan")
 
-# XXX(ver) refactor work in progress
-
 class _version_class:
     
     def __init__(self):
@@ -20,42 +18,31 @@ class _version_class:
         for k, v in data.items():
             setattr(self, k, v)
         self._hook()
-        self.version = self.tag + self.desc
+        self.version = "+".join((self.tag, self.desc))
     
     def __repr__(self):
         return self.version
-    
-    def _craft_desc(self, dirty=False):
-        
-        local_ver = []
-        if self.n_commits != 0:
-            local_ver.append(str(self.hash)[:12])  # str(self.n_commits), 
-        if dirty:
-            local_ver.append("dirty")
-        
-        desc = ""
-        if local_ver:
-            desc += "+" + ".".join(local_ver)
-        return desc
-
 
 class _version_pdfium (_version_class):
     
     _FILE = Path(__file__).parent / "version.json"
-    major, minor, patch = _NaN, _NaN, _NaN
+    major, minor, patch = _NaN, _NaN, _NaN  # deprecated
+    
+    def _make_desc(self):
+        desc = ""
+        if self.n_commits != 0:
+            desc += str(self.hash)[:12]
+        if self.flags:
+            desc += f":{','.join(self.flags)}"
+        if self.origin != "pdfium-binaries":
+            desc += f"@{self.origin}"
+        return desc
     
     def _hook(self):
-        
-        self.flags = tuple(self.flags)
-        self.tag = str(self.build)
-        self.api_tag = (_NaN, _NaN, self.build, _NaN)
-        
-        self.desc = self._craft_desc()
-        if self.flags:
-            self.desc += f":{','.join(self.flags)}"
-        if self.origin != "pdfium-binaries":
-            self.desc += f"@{self.origin}"
-
+        self.flags = tuple(self.flags)  # cast
+        self.desc = self._make_desc()
+        self.tag = str(self.build)  # deprecated
+        self.api_tag = (_NaN, _NaN, self.build, _NaN)  # deprecated
 
 PDFIUM_INFO = _version_pdfium()
 """
@@ -84,6 +71,6 @@ Attributes:
 .. versionchanged:: 5.16
     :attr:`.hash` is now unconditionally set to the full SHA for sourcebuilds. (In prior versions, it was only set if :attr:`.n_commits` > 0 and truncated.)
 
-.. versiondeprecated:: 5.17
-    `major`, `minor`, `patch` and `api_tag`.
+.. versionchanged:: 5.17
+    `major`, `minor`, `patch`, `tag`, `api_tag` are deprecated. `desc` no longer starts with "+".
 """

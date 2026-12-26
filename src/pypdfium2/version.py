@@ -9,6 +9,9 @@ from pypdfium2_raw.version import _version_class, PDFIUM_INFO
 
 # XXX(ver) refactor work in progress
 
+def _with_sep(add, sep, curr):
+    return f"{sep}{add}" if curr else add
+
 class _version_pypdfium2 (_version_class):
     
     _FILE = Path(__file__).parent / "version.json"
@@ -21,7 +24,11 @@ class _version_pypdfium2 (_version_class):
         if self.beta is not None:
             self.tag += f"b{self.beta}"
         
-        self.desc = self._craft_desc(dirty=self.dirty)
+        self.desc = ""
+        if self.n_commits != 0:
+            self.desc += f"{self.n_commits}.{self.hash}"
+        if self.dirty:
+            self.desc += _with_sep("dirty", ".", self.desc)
         if self.data_source != "git":
             self.desc += f":{self.data_source}"
         if self.is_editable:
@@ -65,6 +72,9 @@ Attributes:
     is_editable (bool | None):
         True for editable install, False otherwise. None if unknown.\n
         If True, the version info is the one captured at install time. An arbitrary number of forward or reverse changes may have happened since.
+
+.. versionchanged:: 5.17
+    `desc` no longer starts with "+".
 """
 
 
