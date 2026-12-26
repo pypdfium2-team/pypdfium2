@@ -48,7 +48,6 @@ PDFIUM_DIR = SOURCES_DIR / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
 PDFIUM_3RDPARTY = PDFIUM_DIR / "third_party"
 CUSTOM_TOOLCHAIN_DIR = PDFIUM_DIR_build/"toolchain"/"linux"/"custom"
-LEGACY_GCC = bool(int(os.environ.get("LEGACY_GCC", 0)))  # GCC < 14
 
 DefaultConfig = {
     "is_debug": False,
@@ -234,7 +233,7 @@ def _get_shimheaders_tool(pdfium_dir, rev="main"):
         url_request.urlretrieve(shimheaders_url, shimheaders_file)
 
 
-def get_sources(deps_info, short_ver, with_tests, compiler, clang_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
+def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
     
     full_ver, pdfium_rev, chromium_rev = handle_sbuild_vers(short_ver)
     
@@ -274,10 +273,10 @@ checkout_libpng = true\
     if do_patches:
         git_apply_patch(PatchDir/"legacy_python.patch", cwd=PDFIUM_DIR_build)
         if compiler is Compiler.gcc:
-            if LEGACY_GCC:
+            if compiler_ver < 14:
                 git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFIUM_DIR_build)
         elif compiler is Compiler.clang:
-            if clang_ver < 24 or is_pyodide:
+            if compiler_ver < 24 or is_pyodide:
                 git_apply_patch(PatchDir/"legacy_clang.patch", cwd=PDFIUM_DIR_build)
             if "libc++" not in vendor_deps:
                 # historically, https://crbug.com/410883044
@@ -351,7 +350,7 @@ checkout_libpng = true\
     return full_ver
 
 
-def configure(config, compiler, clang_ver, clang_path, is_pyodide):
+def configure(config, compiler, compiler_ver, clang_path, is_pyodide):
     if compiler is Compiler.gcc:
         config["is_clang"] = False
         # this ought to match CUSTOM_TOOLCHAIN_DIR
@@ -364,7 +363,7 @@ def configure(config, compiler, clang_ver, clang_path, is_pyodide):
         config.update({
             "is_clang": True,
             "clang_base_path": str(clang_path),  # without trailing slash
-            "clang_version": clang_ver,
+            "clang_version": compiler_ver,
         })
     else:
         assert False, f"Unhandled compiler {compiler}"
@@ -470,15 +469,17 @@ def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=Non
         else:
             raise RuntimeError("Neither gcc nor clang installed.")
     
-    clang_ver = None
-    if compiler is Compiler.clang:
+    comp_ver = None
+    if compiler is Compiler.gcc:
+        comp_ver = get_gcc_version( os.environ.get("CC", "gcc") )
+    elif compiler is Compiler.clang:
         if clang_path is None:
             clang_path = Host.usr
-        clang_ver = get_clang_version(clang_path)
-        if clang_ver < 22 and not is_pyodide:
+        comp_ver = get_clang_version(clang_path)
+        if comp_ver < 22 and not is_pyodide:
             log("Warning: Clang below version 22 is not supported with upstream's clang config - implicitly switching to --clang-as-gcc mode. (If that's not what you want, manually patch pdfium's //build and take out this check.)")
             clang_as_gcc = True
-            clang_ver = None
+            comp_ver = NaN
         if clang_as_gcc:
             env_prepend("PATH", str(clang_path/"bin"), os.pathsep)
             set_envs(CC="clang", CXX="clang++", TOOLPREFIX="llvm-")
@@ -492,8 +493,8 @@ def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=Non
     deps_info = handle_deps(config, vendor_deps, with_tests)
     
     mkdir(SOURCES_DIR)
-    full_ver = get_sources(deps_info, build_ver, with_tests, compiler, clang_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
-    configure(config, compiler, clang_ver, clang_path, is_pyodide)
+    full_ver = get_sources(deps_info, build_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
+    configure(config, compiler, comp_ver, clang_path, is_pyodide)
     handle_sysroot(use_sysroot, config, compiler, vendor_deps)
     build(build_dir, config, with_tests, n_jobs, is_pyodide)
     if with_tests:

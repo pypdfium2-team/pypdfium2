@@ -183,7 +183,6 @@ sudo apt-get install -y ninja-build libfreetype-dev liblcms2-dev libjpeg-dev lib
 # Build with GCC
 python ./setupsrc/build_native.py -c gcc
 ```
-You'll have to set `LEGACY_GCC=1` if using GCC prior to 14.
 ```bash
 # Alternatively, build with Clang
 sudo apt-get install llvm-22 lld-22 libclang-rt-22-dev
