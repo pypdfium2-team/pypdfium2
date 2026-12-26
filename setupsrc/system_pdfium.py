@@ -45,12 +45,9 @@ def _find_pdfium_headers():
     return None
 
 def _parse_version(v):
-    if "." in v:
-        # 0=major, 1=minor, 2=build, 3=patch
+    if "." in v:  # 0:major, 1:minor, 2:build, 3:patch
         v = v.split(".")[2]
-    v = int(v)
-    assert v > 1000, "unexpected versioning scheme, or grossly outdated"
-    return v
+    return int(v)
 
 def _get_sys_pdfium_ver(pdfium_lib):
     

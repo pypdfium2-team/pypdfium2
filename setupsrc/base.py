@@ -217,16 +217,11 @@ class _PdfiumVerClass:
     
     @cached_property
     def pinned(self):
-        # comments are not permitted in JSON, so the reason for the post_pdfium pin (if set) goes here:
-        # (not currently pinned)
         record = read_json(AR_RecordFile)
         return record["post_pdfium"] or record["pdfium"]
 
 PdfiumVer = _PdfiumVerClass()
 NaN = float("nan")
-
-# def is_nan(value):
-#     return isinstance(value, float) and value != value
 
 
 def write_pdfium_info(dir, pdfium_ver, origin, flags=(), n_commits=0, hash=None):
