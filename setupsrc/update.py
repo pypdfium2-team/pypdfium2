@@ -2,8 +2,6 @@
 # SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
-# NOTE: unless otherwise noted, "version" refers to the short version in this file
-
 import sys
 import shutil
 import tarfile
@@ -110,17 +108,6 @@ def do_verify(verify, archives, version):
         run_cmd(["gh", "attestation", "verify", str(artifact_path), "-R", "bblanchon/pdfium-binaries", "-b", str(attest_path), "--custom-trusted-root", str(trusted_root)], cwd=DataDir, check=True)
 
 
-def postprocess_android():
-    # see https://wiki.termux.com/wiki/FAQ#Why_does_a_compiled_program_show_warnings
-    elf_cleaner = shutil.which("termux-elf-cleaner")
-    if elf_cleaner:
-        log("Invoking termux-elf-cleaner to clean up possible linker warnings...")
-        libpath = DataDir / Host.platform / libname_for_system(Host.system)
-        run_cmd([elf_cleaner, str(libpath)], cwd=None)
-    else:
-        log("If you are on Termux, consider installing termux-elf-cleaner to clean up possible linker warnings.")
-
-
 def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     
     if not version or version == "latest":
@@ -138,10 +125,7 @@ def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     clear_data(platforms)
     archives = do_download(platforms, version, use_v8, max_workers)
     do_verify(verify, archives, version)
-    
     do_extract(archives, version, flags)
-    if Host.system == SysNames.android and Host.platform in platforms:
-        postprocess_android()
     
     # return the resolved version to the caller
     return version

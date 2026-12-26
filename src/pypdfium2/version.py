@@ -7,8 +7,6 @@ from pathlib import Path
 from pypdfium2_raw.version import _version_class, PDFIUM_INFO
 
 
-# XXX(ver) refactor work in progress
-
 def _with_sep(add, sep, curr):
     return f"{sep}{add}" if curr else add
 
