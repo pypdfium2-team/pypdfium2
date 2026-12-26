@@ -96,7 +96,8 @@ def _get_lo_pdfium_ver():
     log(f"Libreoffice version: {lo_version!r}")
     
     deps_url = f"https://raw.githubusercontent.com/LibreOffice/core/refs/tags/libreoffice-{lo_version}/download.lst"
-    deps_content = urlopen(deps_url).read().decode("utf-8")
+    with urlopen(deps_url) as url_handle:
+        deps_content = url_handle.read().decode("utf-8")
     match = re.search(r"pdfium-(\d+)\.tar\.bz2", deps_content, flags=re.MULTILINE)
     short_ver = int(match.group(1))
     log(f"Libreoffice pdfium version: {short_ver}")

@@ -16,9 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from base import *
 
 
-def urlretrieve(url, fp, *args, **kwargs):
+def urlretrieve(url, fp):
     log(f"{url!r} -> {str(fp)!r}")
-    url_request.urlretrieve(url, fp, *args, **kwargs)
+    url_request.urlretrieve(url, fp)
 
 def clear_data(download_files):
     for pl_name in download_files:

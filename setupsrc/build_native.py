@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import json
+import base64
 import shutil
 import argparse
 from pathlib import Path
@@ -16,6 +17,9 @@ import urllib.request as url_request
 from base import *
 from _build_helpers import *
 from stl import cached_property, ArgparseCompatParser
+
+SBUILD_NATIVE_PIN = 8216
+_SHIMHEADERS_PIN = "6c9a0b79e95b693f05596b540879d15bc5d503dd"
 
 _CR_PREFIX = "https://chromium.googlesource.com/"
 DEPS_URLS = dict(
@@ -43,6 +47,8 @@ DEPS_URLS = dict(
     gtest      = _CR_PREFIX + "external/github.com/google/googletest",
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
 )
+VendorByDefault = ("libyuv", "highway")
+VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 SOURCES_DIR = ProjectDir / "sbuild" / "native"
 PDFIUM_DIR = SOURCES_DIR / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
@@ -215,23 +221,17 @@ def handle_deps(config, vendor_deps, with_tests):
     
     return _DeferredDeps(deps_fields)
 
-VendorByDefault = ("libyuv", "highway")
-VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 
+_SHIMHEADERS_URL = "https://chromium.googlesource.com/chromium/src/+/{rev}/tools/generate_shim_headers/generate_shim_headers.py?format=TEXT"
 
-_SHIMHEADERS_URL = "https://raw.githubusercontent.com/chromium/chromium/{rev}/tools/generate_shim_headers/generate_shim_headers.py"
-
-def _get_shimheaders_tool(pdfium_dir, rev="main"):
-    
-    tools_dir = pdfium_dir / "tools" / "generate_shim_headers"
-    shimheaders_file = tools_dir / "generate_shim_headers.py"
-    shimheaders_url = _SHIMHEADERS_URL.format(rev=rev)
-    
-    if not shimheaders_file.exists():
-        log(f"Downloading {shimheaders_file.name} at revision {rev}")
-        mkdir(tools_dir)
-        url_request.urlretrieve(shimheaders_url, shimheaders_file)
-
+def _get_shimheaders_tool(pdfium_dir, rev=_SHIMHEADERS_PIN):
+    shim_file = pdfium_dir/"tools"/"generate_shim_headers"/"generate_shim_headers.py"
+    if shim_file.exists():
+        return
+    log(f"Downloading {shim_file.name} at revision {rev}")
+    mkdir(shim_file.parent)
+    with url_request.urlopen(_SHIMHEADERS_URL.format(rev=rev)) as url_handle:
+        shim_file.write_bytes(base64.b64decode(url_handle.read()))
 
 def get_sources(deps_info, pdfium_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
     
@@ -342,7 +342,7 @@ def get_sources(deps_info, pdfium_ver, with_tests, compiler, compiler_ver, clang
         df.fetch("test_fonts", PDFIUM_3RDPARTY/"test_fonts")
     
     if "icu" not in vendor_deps:
-        _get_shimheaders_tool(PDFIUM_DIR, rev=chromium_rev)  # XXX(ver)
+        _get_shimheaders_tool(PDFIUM_DIR)
 
 
 def configure(config, compiler, compiler_ver, clang_path, is_pyodide):

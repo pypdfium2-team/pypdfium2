@@ -11,6 +11,8 @@ from pathlib import Path
 from base import *
 from _build_helpers import *
 
+SBUILD_TOOLCHAINED_PIN = 8216
+
 SBDir = ProjectDir / "sbuild" / "toolchained"
 DepotToolsDir = SBDir / "depot_tools"
 PDFiumDir = SBDir / "pdfium"
