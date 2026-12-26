@@ -7,8 +7,9 @@
 
 ## 5.16.1 (2026-12-26)
 
-- Updated pdfium-binaries from `8218` to `8230`. Additional builds may use various other versions of pdfium.
 *Compatibility fixes for source installs*
+
+- Updated pdfium-binaries from `8218` to `8230`. Additional builds may use various other versions of pdfium.
 - Build support: Restore clang 22 compatibility by a one-line addition to `legacy_clang.patch`.
   Autodetect the GCC version so you no longer need to manually set `$LEGACY_GCC`.
   Tie the `libyuv_use_sme = false` setting to GCC on aarch64 rather than the GCC version.
