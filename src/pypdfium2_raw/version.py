@@ -33,7 +33,7 @@ class _version_pdfium (_version_class):
     def _make_desc(self):
         desc = ""
         if self.n_commits != 0:
-            desc += str(self.hash)[:12]
+            desc += self.hash[:12]
         if self.flags:
             desc += f":{','.join(self.flags)}"
         if self.origin != "pdfium-binaries":
