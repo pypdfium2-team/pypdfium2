@@ -7,6 +7,7 @@ import sys
 import json
 import shlex
 import shutil
+import os.path
 from enum import Enum
 from base import *  # local
 
@@ -35,14 +36,24 @@ def install_buildtools():
         # To make sure that the pinned requirement can be satisfied, there should be no cooldown.
         install_dep_groups(["gn"], env=_cool_env(0))
 
-def get_clang_version(clang_root):
-    from packaging.version import Version
-    output = run_cmd([str(clang_root/"bin"/"clang"), "--version"], capture=True, cwd=None)
+def _get_version(exe, extractor):
+    output = run_cmd([exe, "--version"], capture=True, cwd=None)
     log(output)
-    version = re.search(r"version ([\d\.]+)", output).group(1)
-    version = Version(version).major
-    log(f"Determined clang version {version!r}")
-    return version
+    full_ver = extractor(output).strip()
+    ver = int(full_ver.split(".")[0])
+    log(f"Determined {os.path.basename(exe)} version {full_ver!r} / {ver!r}")
+    return ver
+
+def get_clang_version(clang_root):
+    return _get_version(
+        str(clang_root/"bin"/"clang"),
+        lambda txt: re.search(r"version ([\d\.]+)", txt).group(1)
+    )
+
+def get_gcc_version(exe="gcc"):
+    return _get_version(
+        exe, lambda txt: txt.split("\n", maxsplit=1)[0].split(" ")[-1]
+    )
 
 
 def git_apply_patch(patch, cwd, git_args=()):
