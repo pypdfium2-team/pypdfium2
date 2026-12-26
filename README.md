@@ -115,7 +115,7 @@ Standard, portable [`ctypes.util.find_library()`](https://docs.python.org/3/libr
 
 Assuming system pdfium was found, we will look for pdfium headers from which to generate the bindings (e.g. in `/usr/include`). If the headers are in a location not recognized by our code, set `$PDFIUM_HEADERS` to the directory in question.
 
-Also, we try to determine the pdfium version, either from the library filename itself, or via `pkg-config`.[^full_ver]
+Also, we try to determine the pdfium version, either from the library filename itself, or via `pkg-config`.
 Where this does not work, you can pass the version alongside the setup target, e.g. `PDFIUM_PLATFORM=system-search:XXXX`, where `XXXX` is the pdfium build version.
 If the version is not known in the end, `NaN` placeholders will be set.
 
@@ -127,9 +127,7 @@ Our search heuristics currently expect a Linux-like filesystem hierarchy (e.g. `
 
 > [!CAUTION]
 > When pypdfium2 is installed with system pdfium, bindings ought to be re-generated with the new headers whenever the out-of-tree pdfium DLL is updated, for ABI safety reasons.[^upstream_abi_policy]<br>
-> For distributors, we suggest that you use versioned libraries (e.g. `libpdfium.so.140.0.7269.0`) or similar concepts that enforce binary/bindings version match, so outdated bindings will safely stop working with a meaningful error, rather than silently continue unsafely, at risk of hard crashes.
-
-[^full_ver]: If this did not reveal the full version, setup will try to resolve it with a git web request. Set `GIVEN_FULLVER=$major.$minor.$build.$patch` or `IGNORE_FULLVER=1` to override that behavior.
+> For distributors, we suggest that you use versioned libraries (e.g. `libpdfium.so.8216`) or similar concepts that enforce binary/bindings version match, so outdated bindings will safely stop working with a meaningful error, rather than silently continue unsafely, at risk of hard crashes.
 
 [^upstream_abi_policy]: Luckily, upstream tend to be careful not to change the ABI of existing stable APIs, but they don't mind ABI-breaking changes to APIs that have not been promoted to stable tier yet, and pypdfium2 uses many of them, so it is still prudent to care about downstream ABI safety as well (it always is). You can read more about upstream's policy [here](https://pdfium.googlesource.com/pdfium/+/refs/heads/main/CONTRIBUTING.md#stability).
 
@@ -278,17 +276,14 @@ ctypesgen --library pdfium --rt-libpaths $MY_RT_LIBPATHS --ct-libpaths $MY_CT_LI
 # Then write the version file (fill the placeholders).
 # Note, this is not a mature interface yet and might change any time!
 # See also https://pypdfium2.readthedocs.io/en/stable/python_api.html#pypdfium2.version.PDFIUM_INFO
-# major/minor/build/patch: integers forming the pdfium version being packaged
+# build: pdfium version integer
 # n_commits/hash: git describe like post-tag info (0/null for release commit)
 # origin: a string to identify the build
 # flags: a comma-delimited list of pdfium feature flag strings
 #        (e.g. "V8", "XFA") - may be empty for default build
 cat > "$STAGING_DIR/version.json" <<END
 {
-  "major": $PDFIUM_MAJOR,
-  "minor": $PDFIUM_MINOR,
   "build": $PDFIUM_BUILD,
-  "patch": $PDFIUM_PATCH,
   "n_commits": $POST_TAG_COMMIT_COUNT,
   "hash": $POST_TAG_HASH,
   "origin": "$TARGET-$MY_ORIGIN",

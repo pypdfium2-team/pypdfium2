@@ -125,25 +125,11 @@ def serialize_gn_config(config_dict):
     return result
 
 
-def handle_sbuild_vers(short_ver):
-    if short_ver == "main":
-        full_ver = PdfiumVer.get_latest_upstream()
-        pdfium_rev = short_ver
-        chromium_rev = short_ver
-    else:
-        assert str(short_ver).isnumeric()
-        full_ver = PdfiumVer.to_full(short_ver)
-        full_ver_str = str(full_ver)
-        pdfium_rev = f"chromium/{short_ver}"
-        chromium_rev = full_ver_str
-    return full_ver, pdfium_rev, chromium_rev
-
-
 def git_get_hash(repo_dir):
     return "g" + run_cmd(["git", "rev-parse", "HEAD"], cwd=repo_dir, capture=True)
 
 
-def pack_sourcebuild(pdfium_dir, build_dir, sub_target, full_ver, build_ver, load_lib=True):
+def pack_sourcebuild(pdfium_dir, build_dir, sub_target, pdfium_ver, load_lib=True):
 
     log("Packing data files for sourcebuild...")
     dest_dir = DataDir/ExtPlats.sourcebuild
@@ -153,11 +139,11 @@ def pack_sourcebuild(pdfium_dir, build_dir, sub_target, full_ver, build_ver, loa
     
     # We want to use local headers instead of downloading with build_pdfium_bindings(), therefore call run_ctypesgen() directly
     ct_paths = (dest_dir/CTG_LIBPATTERN, ) if load_lib else ()
-    run_ctypesgen(dest_dir/BindingsFN, headers_dir=pdfium_dir/"public", ct_paths=ct_paths, version=full_ver.build)
-    post_ver = dict(n_commits=(NaN if build_ver == "main" else 0), hash=git_get_hash(pdfium_dir))
-    write_pdfium_info(dest_dir, full_ver, origin=f"sourcebuild-{sub_target}", **post_ver)
+    run_ctypesgen(dest_dir/BindingsFN, headers_dir=pdfium_dir/"public", ct_paths=ct_paths, version=pdfium_ver)
+    post_ver = dict(n_commits=0, hash=git_get_hash(pdfium_dir))
+    write_pdfium_info(dest_dir, pdfium_ver, origin=f"sourcebuild-{sub_target}", **post_ver)
     
-    return full_ver, post_ver
+    return pdfium_ver, post_ver
 
 
 # pyodide documentation references:

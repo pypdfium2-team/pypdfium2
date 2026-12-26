@@ -60,8 +60,7 @@ def stage_platfiles(pl_name, sub_target, pdfium_ver, flags, default_build_params
         if sub_target == "search":
             pl_dir = DataDir/pl_name
             mkdir_clean(pl_dir)
-            full_ver = PdfiumVer.to_full(pdfium_ver) if pdfium_ver else None
-            full_ver = system_pdfium.main(full_ver, flags=flags)
+            system_pdfium.main(pdfium_ver, flags=flags)
         else:
             _end_subtargets(sub_target, pdfium_ver)
     

@@ -82,7 +82,7 @@ def main_pypi(args):
     if args.wheels:
         # resolve latest once for all targets
         if not args.pdfium_ver or args.pdfium_ver == "latest":
-            args.pdfium_ver = PdfiumVer.get_latest()
+            args.pdfium_ver = PdfiumVer.get_latest_pbin()
         args.platforms = handle_platforms(args.platforms)
         #os.environ["USE_TARBALL_LICENSES"] = "1"
         suffix = _build_pl_suffix(args.pdfium_ver, args.use_v8)

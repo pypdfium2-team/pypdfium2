@@ -75,7 +75,7 @@ def handle_versions():
     record = read_json(AR_RecordFile)
     
     prev_pdfium = record["pdfium"]
-    new_pdfium = PdfiumVer.get_latest()
+    new_pdfium = PdfiumVer.get_latest_pbin()
     
     prev_ver_map = parse_git_tag()
     prev_tag = merge_tag(prev_ver_map, mode=None)

@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import json
+import base64
 import shutil
 import argparse
 from pathlib import Path
@@ -16,6 +17,9 @@ import urllib.request as url_request
 from base import *
 from _build_helpers import *
 from stl import cached_property, ArgparseCompatParser
+
+SBUILD_NATIVE_PIN = 8216
+_SHIMHEADERS_PIN = "6c9a0b79e95b693f05596b540879d15bc5d503dd"
 
 _CR_PREFIX = "https://chromium.googlesource.com/"
 DEPS_URLS = dict(
@@ -43,6 +47,8 @@ DEPS_URLS = dict(
     gtest      = _CR_PREFIX + "external/github.com/google/googletest",
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
 )
+VendorByDefault = ("libyuv", "highway")
+VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 SOURCES_DIR = ProjectDir / "sbuild" / "native"
 PDFIUM_DIR = SOURCES_DIR / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
@@ -215,30 +221,22 @@ def handle_deps(config, vendor_deps, with_tests):
     
     return _DeferredDeps(deps_fields)
 
-VendorByDefault = ("libyuv", "highway")
-VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 
+_SHIMHEADERS_URL = "https://chromium.googlesource.com/chromium/src/+/{rev}/tools/generate_shim_headers/generate_shim_headers.py?format=TEXT"
 
-_SHIMHEADERS_URL = "https://raw.githubusercontent.com/chromium/chromium/{rev}/tools/generate_shim_headers/generate_shim_headers.py"
+def _get_shimheaders_tool(pdfium_dir, rev=_SHIMHEADERS_PIN):
+    shim_file = pdfium_dir/"tools"/"generate_shim_headers"/"generate_shim_headers.py"
+    if shim_file.exists():
+        return
+    log(f"Downloading {shim_file.name} at revision {rev}")
+    mkdir(shim_file.parent)
+    with url_request.urlopen(_SHIMHEADERS_URL.format(rev=rev)) as url_handle:
+        shim_file.write_bytes(base64.b64decode(url_handle.read()))
 
-def _get_shimheaders_tool(pdfium_dir, rev="main"):
-    
-    tools_dir = pdfium_dir / "tools" / "generate_shim_headers"
-    shimheaders_file = tools_dir / "generate_shim_headers.py"
-    shimheaders_url = _SHIMHEADERS_URL.format(rev=rev)
-    
-    if not shimheaders_file.exists():
-        log(f"Downloading {shimheaders_file.name} at revision {rev}")
-        mkdir(tools_dir)
-        url_request.urlretrieve(shimheaders_url, shimheaders_file)
-
-
-def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
-    
-    full_ver, pdfium_rev, chromium_rev = handle_sbuild_vers(short_ver)
+def get_sources(deps_info, pdfium_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
     
     # pass through reset only for the repositories we actually patch
-    df = DepsFetcher({"pdfium": pdfium_rev})
+    df = DepsFetcher({"pdfium": f"chromium/{pdfium_ver}"})
     patch_pdfium = df.fetch("pdfium", PDFIUM_DIR, reset=reset)
     if patch_pdfium:
         shared_autopatches(PDFIUM_DIR, nonstatic=(not is_pyodide), system_python=True)
@@ -344,10 +342,7 @@ def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_
         df.fetch("test_fonts", PDFIUM_3RDPARTY/"test_fonts")
     
     if "icu" not in vendor_deps:
-        assert not IGNORE_FULLVER, "Need to know the full version to get missing scripts from chromium"
-        _get_shimheaders_tool(PDFIUM_DIR, rev=chromium_rev)
-    
-    return full_ver
+        _get_shimheaders_tool(PDFIUM_DIR)
 
 
 def configure(config, compiler, compiler_ver, clang_path, is_pyodide):
@@ -445,14 +440,12 @@ def test(build_dir, vendor_deps, compiler, ignore_test_failure):
 
 # TODO(geisserml) refactor to pass along an args object?
 
-def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=None, compiler=None, clang_path=None, no_libclang_rt=False, clang_as_gcc=False, reset=False, vendor_deps=None, use_sysroot=False, is_pyodide=False):
+def main(pdfium_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=None, compiler=None, clang_path=None, no_libclang_rt=False, clang_as_gcc=False, reset=False, vendor_deps=None, use_sysroot=False, is_pyodide=False):
     
-    if build_ver is None:
-        build_ver = SBUILD_NATIVE_PIN
-    elif build_ver == "latest":
-        build_ver = PdfiumVer.get_latest_upstream().build
-    elif build_ver == "latest-binaries":
-        build_ver = PdfiumVer.get_latest()
+    if pdfium_ver is None:
+        pdfium_ver = SBUILD_NATIVE_PIN
+    elif pdfium_ver == "latest-binaries":
+        pdfium_ver = PdfiumVer.get_latest_pbin()
     
     if vendor_deps is None:
         vendor_deps = set(VendorByDefault)
@@ -493,14 +486,14 @@ def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=Non
     deps_info = handle_deps(config, vendor_deps, with_tests)
     
     mkdir(SOURCES_DIR)
-    full_ver = get_sources(deps_info, build_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
+    get_sources(deps_info, pdfium_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
     configure(config, compiler, comp_ver, clang_path, is_pyodide)
     handle_sysroot(use_sysroot, config, compiler, vendor_deps)
     build(build_dir, config, with_tests, n_jobs, is_pyodide)
     if with_tests:
         test(build_dir, vendor_deps, compiler, ignore_test_failure)
     
-    return pack_sourcebuild(PDFIUM_DIR, build_dir, "native", full_ver, build_ver, load_lib=(not is_pyodide))
+    return pack_sourcebuild(PDFIUM_DIR, build_dir, "native", pdfium_ver, load_lib=(not is_pyodide))
 
 
 def parse_args(argv):
@@ -530,9 +523,9 @@ Some params take a default from an environment variable, for easy passthrough wi
     
     parser.add_argument(
         "--version",
-        dest = "build_ver",
+        dest = "pdfium_ver",
         default = (os.environ.get("PDFIUM_VER") or None),
-        help = f"The pdfium version to use. Either a literal version number, or 'main', 'latest' or 'latest-binaries'. Defaults to the pinned version {SBUILD_NATIVE_PIN}, or $PDFIUM_VER if set.",
+        help = f"The pdfium version to use. Defaults to the pinned version {SBUILD_NATIVE_PIN}, or $PDFIUM_VER if set.",
     )
     parser.add_argument(
         "--test",
