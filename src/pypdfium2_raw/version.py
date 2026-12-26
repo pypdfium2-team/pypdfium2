@@ -18,7 +18,9 @@ class _version_class:
         for k, v in data.items():
             setattr(self, k, v)
         self._hook()
-        self.version = "+".join((self.tag, self.desc))
+        self.version = self.tag
+        if self.desc:
+            self.version += f"+{self.desc}"
     
     def __repr__(self):
         return self.version
@@ -37,7 +39,7 @@ class _version_pdfium (_version_class):
         if self.origin != "pdfium-binaries":
             desc += f"@{self.origin}"
         return desc
-    
+
     def _hook(self):
         self.flags = tuple(self.flags)  # cast
         self.desc = self._make_desc()
