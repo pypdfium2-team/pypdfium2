@@ -215,82 +215,15 @@ def query_envs(**kwargs):
     return {k: os.environ.get(k, d) for k, d in kwargs.items()}
 
 
-IGNORE_FULLVER = bool(int(os.environ.get("IGNORE_FULLVER", 0)))
-GIVEN_FULLVER = os.environ.get("GIVEN_FULLVER")
-
-class _PdfiumVerScheme (
-    namedtuple("PdfiumVerScheme", ("major", "minor", "build", "patch"))
-):
-    def __str__(self):
-        return ".".join(str(n) for n in self)
-
 class _PdfiumVerClass:
-    
-    scheme = _PdfiumVerScheme
-    
-    def __init__(self):
-        self._vlines = None
-    
-    @cached_property
-    def _vdict(self):
-        if GIVEN_FULLVER:
-            log("Warning: taking full versions from caller via $GIVEN_FULLVER (could be incorrect)")
-            version_strs = GIVEN_FULLVER.split(":")
-            versions = (self.scheme(*(int(n) for n in ver.split("."))) for ver in version_strs)
-            return {v.build: v for v in versions}
-        else:
-            return {}
     
     @staticmethod
     @functools.lru_cache(maxsize=1)
-    def get_latest():
+    def get_latest_pbin():
         "Returns the latest release version of pdfium-binaries."
         git_ls = run_cmd(["git", "ls-remote", f"{ReleaseRepo}.git"], cwd=None, capture=True)
         tag = git_ls.split("\t")[-1]
         return int( tag.split("/")[-1] )
-    
-    @functools.lru_cache(maxsize=1)
-    def _get_chromium_refs(self):
-        # FIXME The ls-remote call may take extremely long (~1min) with older versions of git!
-        # With newer git, it's a lot better, but still noticeable (one or a few seconds).
-        if self._vlines is None:
-            log(f"Attempting to fetch chromium refs. If this causes setup to halt, set e.g. IGNORE_FULLVER=1")
-            ChromiumURL = "https://chromium.googlesource.com/chromium/src"
-            self._vlines = run_cmd(["git", "ls-remote", "--sort", "-version:refname", "--tags", f"{ChromiumURL}.git", '*.*.*.0'], cwd=None, capture=True).split("\n")
-        return self._vlines
-    
-    def _parse_line(self, line):
-        ref = line.split("\t")[-1].rsplit("/", maxsplit=1)[-1]
-        full_ver = self.scheme(*[int(v) for v in ref.split(".")])
-        self._vdict[full_ver.build] = full_ver
-        return full_ver
-    
-    def get_latest_upstream(self):
-        "Returns the latest version of upstream pdfium/chromium."
-        lines = self._get_chromium_refs()
-        full_ver = self._parse_line( lines.pop(0) )
-        return full_ver
-    
-    if IGNORE_FULLVER:
-        assert not IS_CI and not GIVEN_FULLVER
-        def to_full(self, v_short):
-            log(f"Warning: Full version ignored as per $IGNORE_FULLVER setting - will use NaN placeholders for {v_short}.")
-            return self.scheme(NaN, NaN, v_short, NaN)
-        
-    else:
-        def to_full(self, v_short):
-            "Converts a build number to a full version."
-            v_short = int(v_short)
-            if v_short not in self._vdict:
-                self._get_chromium_refs()
-                for i, line in enumerate(self._vlines):
-                    full_ver = self._parse_line(line)
-                    if full_ver.build == v_short:
-                        self._vlines = self._vlines[i+1:]
-                        break
-            full_ver = self._vdict[v_short]
-            log(f"Resolved {v_short} -> {full_ver}")
-            return full_ver
     
     @cached_property
     def pinned(self):
@@ -301,25 +234,15 @@ class _PdfiumVerClass:
 
 PdfiumVer = _PdfiumVerClass()
 NaN = float("nan")
-PdfiumVerUnknown = PdfiumVer.scheme(NaN, NaN, NaN, NaN)
 
 # def is_nan(value):
 #     return isinstance(value, float) and value != value
 
 
-def write_pdfium_info(dir, full_ver, origin, flags=(), n_commits=0, hash=None):
-    if full_ver is PdfiumVerUnknown:
-        log("Warning: pdfium version not known, will use NaN placeholders")
-    info = dict(**full_ver._asdict(), n_commits=n_commits, hash=hash, origin=origin, flags=list(flags))
+def write_pdfium_info(dir, pdfium_ver, origin, flags=(), n_commits=0, hash=None):
+    info = dict(build=pdfium_ver, n_commits=n_commits, hash=hash, origin=origin, flags=list(flags))
     write_json(dir/VersionFN, info)
     return info
-
-def read_pdfium_info(dir):
-    info = read_json(dir/VersionFN)
-    full_ver = PdfiumVer.scheme(
-        *(info.pop(k) for k in ("major", "minor", "build", "patch"))
-    )
-    return full_ver, info
 
 
 def parse_given_tag(full_tag):

@@ -67,7 +67,7 @@ def _get_gclient_cmd():
         return (sys.executable, DepotToolsDir/f"gclient.py")
     return (_get_tool_impl("gclient"), )
 
-def dl_pdfium(do_update, revision, target_os, orig_path):
+def dl_pdfium(do_update, pdfium_ver, target_os, orig_path):
     
     gclient_cmd = _get_gclient_cmd()
     had_pdfium = PDFiumDir.exists()
@@ -87,7 +87,7 @@ def dl_pdfium(do_update, revision, target_os, orig_path):
         args = [*gclient_cmd, "sync"]
         if had_pdfium:
             args += ["-D", "--reset"]
-        args += ["--revision", f"origin/{revision}", "--no-history", "--shallow"]
+        args += ["--revision", f"origin/chromium/{pdfium_ver}", "--no-history", "--shallow"]
         run_cmd(args, cwd=SBDir, check=(not PORTABLE_MODE))
     
     if PORTABLE_MODE:
@@ -243,7 +243,7 @@ def handle_cross(config, target_cpu, target_os):
 
 def main(
         do_update    = False,
-        build_ver    = None,
+        pdfium_ver   = None,
         build_target = None,
         win_sdk_dir  = None,
         target_cpu   = None,
@@ -258,25 +258,24 @@ def main(
             target_cpu = "arm64"  # needed, even if native
     if build_target is None:
         build_target = "pdfium"
-    if build_ver is None:
-        build_ver = SBUILD_TOOLCHAINED_PIN
+    if pdfium_ver is None:
+        pdfium_ver = SBUILD_TOOLCHAINED_PIN
     
-    v_full, pdfium_rev, chromium_rev = handle_sbuild_vers(build_ver)
     config = DefaultConfig.copy()
     patch_clang = handle_portable_mode(config, use_sysroot, clang_path)
     handle_windows(win_sdk_dir)
     
     orig_path = dl_depottools(do_update)
-    did_pdfium_sync = dl_pdfium(do_update, pdfium_rev, target_os, orig_path)
+    did_pdfium_sync = dl_pdfium(do_update, pdfium_ver, target_os, orig_path)
     if did_pdfium_sync:
-        patch_pdfium(build_ver, target_cpu, target_os, bool(clang_path), patch_clang)
+        patch_pdfium(pdfium_ver, target_cpu, target_os, bool(clang_path), patch_clang)
     
     is_cross = handle_cross(config, target_cpu, target_os)
     config_str = serialize_gn_config(config)
     configure(config_str)
     build(build_target)
     
-    return pack_sourcebuild(PDFiumDir, PDFiumOutDir, "toolchained", v_full, build_ver, load_lib=(not is_cross))
+    return pack_sourcebuild(PDFiumDir, PDFiumOutDir, "toolchained", pdfium_ver, load_lib=(not is_cross))
 
 
 def parse_args(argv):
@@ -291,9 +290,9 @@ def parse_args(argv):
     )
     parser.add_argument(
         "--version", "-v",
-        dest = "build_ver",
+        dest = "pdfium_ver",
         default = (os.environ.get("PDFIUM_VER") or None),
-        help = f"PDFium version to use. Either a literal version number, or 'main' to try the latest state. Defaults to the pinned version {SBUILD_TOOLCHAINED_PIN}, or $PDFIUM_VER if set.",
+        help = f"PDFium version to use. Defaults to the pinned version {SBUILD_TOOLCHAINED_PIN}, or $PDFIUM_VER if set.",
     )
     parser.add_argument(
         "--target", "-t",

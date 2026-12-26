@@ -7,6 +7,8 @@ from pathlib import Path
 from pypdfium2_raw.version import _version_class, PDFIUM_INFO
 
 
+# XXX(ver) refactor work in progress
+
 class _version_pypdfium2 (_version_class):
     
     _FILE = Path(__file__).parent / "version.json"
@@ -14,12 +16,12 @@ class _version_pypdfium2 (_version_class):
     
     def _hook(self):
         
-        self.tag = self._craft_tag()
+        self.api_tag = tuple(getattr(self, k) for k in self._TAG_FIELDS)
+        self.tag = ".".join(str(v) for v in self.api_tag)
         if self.beta is not None:
             self.tag += f"b{self.beta}"
         
-        suffixes = ["dirty"] if self.dirty else []
-        self.desc = self._craft_desc(*suffixes)
+        self.desc = self._craft_desc(dirty=self.dirty)
         if self.data_source != "git":
             self.desc += f":{self.data_source}"
         if self.is_editable:

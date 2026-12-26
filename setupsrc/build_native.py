@@ -233,12 +233,10 @@ def _get_shimheaders_tool(pdfium_dir, rev="main"):
         url_request.urlretrieve(shimheaders_url, shimheaders_file)
 
 
-def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
-    
-    full_ver, pdfium_rev, chromium_rev = handle_sbuild_vers(short_ver)
+def get_sources(deps_info, pdfium_ver, with_tests, compiler, compiler_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide):
     
     # pass through reset only for the repositories we actually patch
-    df = DepsFetcher({"pdfium": pdfium_rev})
+    df = DepsFetcher({"pdfium": f"chromium/{pdfium_ver}"})
     patch_pdfium = df.fetch("pdfium", PDFIUM_DIR, reset=reset)
     if patch_pdfium:
         shared_autopatches(PDFIUM_DIR, nonstatic=(not is_pyodide), system_python=True)
@@ -344,10 +342,7 @@ def get_sources(deps_info, short_ver, with_tests, compiler, compiler_ver, clang_
         df.fetch("test_fonts", PDFIUM_3RDPARTY/"test_fonts")
     
     if "icu" not in vendor_deps:
-        assert not IGNORE_FULLVER, "Need to know the full version to get missing scripts from chromium"
-        _get_shimheaders_tool(PDFIUM_DIR, rev=chromium_rev)
-    
-    return full_ver
+        _get_shimheaders_tool(PDFIUM_DIR, rev=chromium_rev)  # XXX(ver)
 
 
 def configure(config, compiler, compiler_ver, clang_path, is_pyodide):
@@ -445,14 +440,12 @@ def test(build_dir, vendor_deps, compiler, ignore_test_failure):
 
 # TODO(geisserml) refactor to pass along an args object?
 
-def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=None, compiler=None, clang_path=None, no_libclang_rt=False, clang_as_gcc=False, reset=False, vendor_deps=None, use_sysroot=False, is_pyodide=False):
+def main(pdfium_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=None, compiler=None, clang_path=None, no_libclang_rt=False, clang_as_gcc=False, reset=False, vendor_deps=None, use_sysroot=False, is_pyodide=False):
     
-    if build_ver is None:
-        build_ver = SBUILD_NATIVE_PIN
-    elif build_ver == "latest":
-        build_ver = PdfiumVer.get_latest_upstream().build
-    elif build_ver == "latest-binaries":
-        build_ver = PdfiumVer.get_latest()
+    if pdfium_ver is None:
+        pdfium_ver = SBUILD_NATIVE_PIN
+    elif pdfium_ver == "latest-binaries":
+        pdfium_ver = PdfiumVer.get_latest_pbin()
     
     if vendor_deps is None:
         vendor_deps = set(VendorByDefault)
@@ -493,14 +486,14 @@ def main(build_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=Non
     deps_info = handle_deps(config, vendor_deps, with_tests)
     
     mkdir(SOURCES_DIR)
-    full_ver = get_sources(deps_info, build_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
+    get_sources(deps_info, pdfium_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
     configure(config, compiler, comp_ver, clang_path, is_pyodide)
     handle_sysroot(use_sysroot, config, compiler, vendor_deps)
     build(build_dir, config, with_tests, n_jobs, is_pyodide)
     if with_tests:
         test(build_dir, vendor_deps, compiler, ignore_test_failure)
     
-    return pack_sourcebuild(PDFIUM_DIR, build_dir, "native", full_ver, build_ver, load_lib=(not is_pyodide))
+    return pack_sourcebuild(PDFIUM_DIR, build_dir, "native", pdfium_ver, load_lib=(not is_pyodide))
 
 
 def parse_args(argv):
@@ -530,9 +523,9 @@ Some params take a default from an environment variable, for easy passthrough wi
     
     parser.add_argument(
         "--version",
-        dest = "build_ver",
+        dest = "pdfium_ver",
         default = (os.environ.get("PDFIUM_VER") or None),
-        help = f"The pdfium version to use. Either a literal version number, or 'main', 'latest' or 'latest-binaries'. Defaults to the pinned version {SBUILD_NATIVE_PIN}, or $PDFIUM_VER if set.",
+        help = f"The pdfium version to use. Defaults to the pinned version {SBUILD_NATIVE_PIN}, or $PDFIUM_VER if set.",
     )
     parser.add_argument(
         "--test",

@@ -60,19 +60,6 @@ def do_download(platforms, version, use_v8, max_workers):
     return archives
 
 
-def _parse_ver_file(buffer, short_ver):
-    full_ver = PdfiumVer._vdict.get(short_ver, None)
-    if full_ver:
-        return full_ver
-    content = buffer.read().decode().strip()
-    full_ver = [int(l.split("=")[-1].strip()) for l in content.split("\n")]
-    full_ver = PdfiumVer.scheme(*full_ver)
-    assert full_ver.build == short_ver
-    PdfiumVer._vdict[full_ver.build] = full_ver
-    log(f"Resolved {short_ver} -> {full_ver} (by pdfium-binaries VERSION)")
-    return full_ver
-
-
 def _extract_licenses(tar, pl_dir):
     licenses_dir = pl_dir/"BUILD_LICENSES"
     mkdir(licenses_dir)
@@ -97,8 +84,7 @@ def do_extract(archives, version, flags):
                 log(f"Extracting pdfium headers from pdfium-binaries {pl_name} tarball")
                 tar_extract_headers(tar, headers_dir, prefix="include/")
                 have_headers = True
-            full_ver = _parse_ver_file(tar.extractfile("VERSION"), version)
-            write_pdfium_info(pl_dir, full_ver, origin="pdfium-binaries", flags=flags)
+            write_pdfium_info(pl_dir, version, origin="pdfium-binaries", flags=flags)
             _extract_licenses(tar, pl_dir)
         arc_path.unlink()
 
@@ -138,7 +124,7 @@ def postprocess_android():
 def main(platforms, version, max_workers=None, use_v8=False, verify=None):
     
     if not version or version == "latest":
-        version = PdfiumVer.get_latest()
+        version = PdfiumVer.get_latest_pbin()
     elif version == "pinned":
         version = PdfiumVer.pinned
     else:

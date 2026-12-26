@@ -44,29 +44,28 @@ def _find_pdfium_headers():
     
     return None
 
-def _parse_version(version):
-    if "." in version:
-        version = PdfiumVer.scheme(*[int(v) for v in version.split(".")])
-    else:
-        version = PdfiumVer.to_full(int(version))
-    assert version.build > 1000, "unexpected versioning scheme, or grossly outdated"
-    return version
+def _parse_version(v):
+    if "." in v:
+        # 0=major, 1=minor, 2=build, 3=patch
+        v = v.split(".")[2]
+    v = int(v)
+    assert v > 1000, "unexpected versioning scheme, or grossly outdated"
+    return v
 
 def _get_sys_pdfium_ver(pdfium_lib):
     
     log("Trying to determine system pdfium version ...")
-    
     libname_parts = Path(pdfium_lib).name.split(".", maxsplit=2)
     if len(libname_parts) == 3:
-        return _parse_version(libname_parts[2])
+        return _parse_version(libname_parts[-1])
     
     if shutil.which("pkg-config"):
         version = run_cmd(["pkg-config", "--modversion", "libpdfium"], cwd=None, capture=True, check=False)
         if version:
             return _parse_version(version)
     
-    log("Unable to identify version, will set NaN placeholders.")
-    return PdfiumVerUnknown
+    log("Unable to identify version, will set NaN placeholder.")
+    return NaN
 
 
 def _yield_lo_candidates(system):
@@ -102,7 +101,7 @@ def _get_lo_pdfium_ver():
     short_ver = int(match.group(1))
     log(f"Libreoffice pdfium version: {short_ver}")
     
-    return PdfiumVer.to_full(short_ver)
+    return short_ver
 
 
 class PdfiumNotFoundError (RuntimeError):
@@ -126,7 +125,7 @@ def _get_pdfium():
     raise PdfiumNotFoundError("Could not find system pdfium.")
 
 
-def main(given_fullver=None, flags=(), target_dir=DataDir/ExtPlats.system):
+def main(given_ver=None, flags=(), target_dir=DataDir/ExtPlats.system):
     
     log("Looking for system pdfium ...")
     pdfium_lib, finder = _get_pdfium()
@@ -136,33 +135,33 @@ def main(given_fullver=None, flags=(), target_dir=DataDir/ExtPlats.system):
     kwargs = dict(univ_paths=(pdfium_lib,), guard_symbols=True, flags=flags)
     
     if finder == "libreoffice":
-        full_ver = given_fullver or _get_lo_pdfium_ver()
+        pdfium_ver = given_ver or _get_lo_pdfium_ver()
         # assuming libreoffice does not change the original pdfium ABI
-        build_pdfium_bindings(full_ver.build, **kwargs)
+        build_pdfium_bindings(pdfium_ver, **kwargs)
         bindings_path = BindingsFile
         log("!!! Warning: Libreoffice pdfium may be incomplete. XObject and ImportPages APIs (among others) may be missing. If this is an issue, re-install with PDFIUM_PLATFORM=sourcebuild-native or use binaries if available.")
     else:
         pdfium_headers = _find_pdfium_headers()
-        full_ver = given_fullver or _get_sys_pdfium_ver(pdfium_lib)
+        pdfium_ver = given_ver or _get_sys_pdfium_ver(pdfium_lib)
         if pdfium_headers:
             log(f"Found pdfium headers at {pdfium_headers}")
-            run_ctypesgen(target_path, pdfium_headers, version=full_ver.build, **kwargs)
+            run_ctypesgen(target_path, pdfium_headers, version=pdfium_ver, **kwargs)
             bindings_path = target_path
-        elif full_ver is not PdfiumVerUnknown:
-            log(f"Could not find headers, but know the version: {full_ver}")
-            build_pdfium_bindings(full_ver.build, **kwargs)
+        elif pdfium_ver is not NaN:
+            log(f"Could not find headers, but know the version: {pdfium_ver}")
+            build_pdfium_bindings(pdfium_ver, **kwargs)
             bindings_path = BindingsFile
         else:
             log(f"Warning: Neither pdfium headers nor version found - will use reference bindings. This is ABI-unsafe! Set $PDFIUM_HEADERS to the directory in question, or pass the version via $PDFIUM_PLATFORM=system-search:$VERSION.")
             bindings_path = RefBindingsFile
     
-    write_pdfium_info(target_dir, full_ver, origin=f"system-{finder}", flags=flags)
+    write_pdfium_info(target_dir, pdfium_ver, origin=f"system-{finder}", flags=flags)
     if bindings_path != target_path:
         shutil.copyfile(bindings_path, target_path)
-    if full_ver.build < 7913:
-        log(f"Warning: outdated pdfium version {full_ver.build}. This may cause unexpected breakage. Run pypdfium2's test suite for details.")
+    if pdfium_ver < 7913:
+        log(f"Warning: outdated pdfium version {pdfium_ver}. This may cause unexpected breakage. Run pypdfium2's test suite for details.")
     
-    return full_ver
+    return pdfium_ver
 
 
 if __name__ == "__main__":
