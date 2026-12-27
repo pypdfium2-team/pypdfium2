@@ -85,8 +85,10 @@ def main(args):
         
         page = pdf[i]
         textpage = page.get_textpage() if show_text else None
-        hasvalue, obj_searcher = iterator_hasvalue( page.get_objects(args.filter, max_depth=args.max_depth, textpage=textpage) )
-        if not hasvalue: continue
+        obj_searcher = page.get_objects(args.filter, max_depth=args.max_depth, textpage=textpage)
+        hasnext, obj_searcher = iterator_hasvalue(obj_searcher)
+        if not hasnext:
+            continue
         
         print(f"# Page {i+1}")
         count = 0
