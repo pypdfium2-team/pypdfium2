@@ -45,14 +45,12 @@ def _prepend_each(value, iterable):
 
 # Work around python 3.8's max pip being too old for PEP 735 dependency groups
 
-def _parse_dep_group(raw_groups, key):
-    group = []
+def _traverse_dgroup(raw_groups, key):
     for entry in raw_groups[key]:
         if isinstance(entry, str):
-            group.append(entry)
+            yield entry
         else:
-            group.extend(_parse_dep_group(raw_groups, entry["include-group"]))
-    return group
+            yield from _traverse_dgroup(raw_groups, entry["include-group"])
 
 tomllib = _import_with_fallback("tomllib", "tomli")  # TODO make lazy
 _DEPGROUP_FALLBACK = tomllib or (sys.version_info < (3, 9))
@@ -64,7 +62,7 @@ def install_dep_groups(groups, python=sys.executable, use_fallback=_DEPGROUP_FAL
         with (ProjectDir/"pyproject.toml").open("rb") as fh:
             pyproject_toml = tomllib.load(fh)
         raw_groups = pyproject_toml["dependency-groups"]
-        pip_args = chain.from_iterable(_parse_dep_group(raw_groups, k) for k in groups)
+        pip_args = chain.from_iterable(_traverse_dgroup(raw_groups, k) for k in groups)
     else:
         pip_args = _prepend_each("--group", groups)
     
