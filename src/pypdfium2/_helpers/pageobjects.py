@@ -523,7 +523,7 @@ class PdfImage (PdfObject):
             list[str]: A list of image filters, to be applied in order (from lowest to highest index).
         """
         
-        filters = []
+        filters = []  # TODO generator?
         count = pdfium_c.FPDFImageObj_GetImageFilterCount(self)
         
         for i in range(count):

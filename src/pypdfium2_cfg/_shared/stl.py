@@ -1,10 +1,36 @@
 # SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
-__all__ = ("cached_property", "keydefaultdict", "BooleanOptionalAction", "ArgparseCompatParser")
+__all__ = ("return_cast", "keydefaultdict", "do", "cached_property", "BooleanOptionalAction", "ArgparseCompatParser")
 
 import sys
+from functools import wraps
 from typing import TypeVar, Generic, Callable
+
+class return_cast:
+    
+    def __init__(self, cast):
+        self._cast = cast
+    
+    def __call__(self, func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            return self._cast(func(*args, **kwargs))
+        return wrapper
+
+class keydefaultdict (dict):  # see also collections.defaultdict
+    
+    def __init__(self, default_factory):
+        self.default_factory = default_factory
+        super().__init__()
+    
+    def __missing__(self, key):
+        self[key] = value = self.default_factory(key)
+        return value
+
+def do(iter):
+    for _ in iter:
+        pass
 
 
 # See also
@@ -53,19 +79,6 @@ class cached_property (Generic[_TInstance, _TResult]):
         value = self.func(obj)
         name = self.assigned_name  # or self.func.__name__  # py < 3.6
         setattr(obj, name, value)
-        return value
-
-
-# see also collections.defaultdict
-
-class keydefaultdict (dict):
-    
-    def __init__(self, default_factory):
-        self.default_factory = default_factory
-        super().__init__()
-    
-    def __missing__(self, key):
-        self[key] = value = self.default_factory(key)
         return value
 
 

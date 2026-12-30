@@ -16,7 +16,7 @@ import urllib.request as url_request
 # local
 from base import *
 from _build_helpers import *
-from stl import cached_property, ArgparseCompatParser
+from stl import cached_property, return_cast, ArgparseCompatParser
 
 SBUILD_NATIVE_PIN = 8216
 _SHIMHEADERS_PIN = "6c9a0b79e95b693f05596b540879d15bc5d503dd"
@@ -48,7 +48,7 @@ DEPS_URLS = dict(
     test_fonts = _CR_PREFIX + "chromium/src/third_party/test_fonts",
 )
 VendorByDefault = ("libyuv", "highway")
-VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "openjpeg", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
+VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "libopenjpeg2", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
 SOURCES_DIR = ProjectDir / "sbuild" / "native"
 PDFIUM_DIR = SOURCES_DIR / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
@@ -170,56 +170,43 @@ class _DeferredDeps:
         return out
 
 
-def handle_deps(config, vendor_deps, with_tests):
-    
-    deps_fields = ["build", "abseil", "fast_float", "dragonbox"]
-    
-    for dep in ("icu", "simdutf", "libyuv", "highway"):
-        if dep in vendor_deps:
-            deps_fields.append(dep)
-    
-    if "libc++" in vendor_deps:
-        deps_fields += ("buildtools", "libcxx", "libcxxabi", "llvm_libc")
-    else:
-        config["use_custom_libcxx"] = False
-    
-    if "freetype" in vendor_deps:
-        deps_fields.append("freetype")
-    else:
-        config["use_system_freetype"] = True
-        config["pdf_bundle_freetype"] = False
-    
-    if "libjpeg" in vendor_deps:
-        deps_fields += ("jpeg_turbo", "nasm_source")
-    else:
-        config["use_system_libjpeg"] = True
-    
-    if "libpng" in vendor_deps:
-        deps_fields.append("libpng")
-    else:
-        config["use_system_libpng"] = True
-    
-    if "zlib" in vendor_deps:
-        deps_fields.append("zlib")
-    else:
-        config["use_system_zlib"] = True
-    
-    if "harfbuzz" in vendor_deps:
-        deps_fields.append("harfbuzz")
-    else:
-        config["use_system_harfbuzz"] = True
-    
-    if "lcms2" not in vendor_deps:
-        config["use_system_lcms2"] = True
-    if "openjpeg" not in vendor_deps:
-        config["use_system_libopenjpeg2"] = True
-    if "libtiff" not in vendor_deps:
-        config["use_system_libtiff"] = True
-    
+class _DepChoiceHelper:
+
+    def __init__(self, vendor_deps, config):
+        self.fields = []
+        self.vendor_deps = vendor_deps
+        self.config = config
+
+    def maybe_dep(self, name, fields=None, config=None, assume_field=True):
+        if name in self.vendor_deps:
+            if fields:
+                self.fields.extend(fields)
+            elif assume_field:
+                self.fields.append(name)
+        else:
+            if config:
+                self.config.update(config)
+            else:
+                self.config[f"use_system_{name}"] = True
+
+def handle_deps(vendor_deps, config, with_tests):
+    dh = _DepChoiceHelper(vendor_deps, config)
+    # unconditional fields
+    dh.fields += ("build", "abseil", "fast_float", "dragonbox")
+    # conditional dependency field without use_system_* option
+    dh.fields += (l for l in ("icu", "simdutf", "libyuv", "highway") if l in vendor_deps)
+    # conditional use_system_* option without dependency field
+    for lib in ("libtiff", "lcms2", "libopenjpeg2"):
+        dh.maybe_dep(lib, assume_field=False)
+    # conditional dependency field or use_system_* option
+    for lib in ("libpng", "zlib", "harfbuzz"):
+        dh.maybe_dep(lib)
     if with_tests:
-        deps_fields += ("gtest", "test_fonts")
-    
-    return _DeferredDeps(deps_fields)
+        dh.fields += ("gtest", "test_fonts")
+    dh.maybe_dep("libc++", ("buildtools", "libcxx", "libcxxabi", "llvm_libc"), {"use_custom_libcxx": False})
+    dh.maybe_dep("freetype", config={"use_system_freetype": True, "pdf_bundle_freetype": False})
+    dh.maybe_dep("libjpeg", ("jpeg_turbo", "nasm_source"))
+    return _DeferredDeps(dh.fields)
 
 
 _SHIMHEADERS_URL = "https://chromium.googlesource.com/chromium/src/+/{rev}/tools/generate_shim_headers/generate_shim_headers.py?format=TEXT"
@@ -419,20 +406,23 @@ def build(build_dir, config_dict, with_tests, n_jobs, is_pyodide):
         pyodide_link(build_dir)
 
 
-def test(build_dir, vendor_deps, compiler, ignore_test_failure):
-    gtest_filter = []
+@return_cast(tuple)
+def _get_test_filters(vendor_deps, compiler):
     # obscure failure if either system libc++ or gcc config (or both) are used
     if "libc++" not in vendor_deps or compiler is Compiler.gcc:
-        gtest_filter.append("RetainPtr.SetContains")
+        yield "RetainPtr.SetContains"
     # may fail with older zlib (generates different results)
     if "zlib" not in vendor_deps:
-        gtest_filter.append("FlateModule.Encode")
+        yield "FlateModule.Encode"
     if Host._libc_name == "musl":
-        gtest_filter.append("WideString.FormatString")
+        yield "WideString.FormatString"
     if Host._raw_machine in ("armv7l", "armv8l"):
-        gtest_filter.append("CFXFaceTest.RenderGlyphOverflowingMatrix")
+        yield "CFXFaceTest.RenderGlyphOverflowingMatrix"
     elif Host._raw_machine == "s390x":
-        gtest_filter.append("CPDFPageImageCacheTest.RenderBug1924")
+        yield "CPDFPageImageCacheTest.RenderBug1924"
+
+def test(build_dir, vendor_deps, compiler, ignore_test_failure):
+    gtest_filter = _get_test_filters(vendor_deps, compiler)
     if gtest_filter:
         os.environ["GTEST_FILTER"] = "*:-" + ":".join(gtest_filter)
     run_cmd([build_dir/"pdfium_unittests"], cwd=PDFIUM_DIR, check=(not ignore_test_failure))
@@ -483,7 +473,7 @@ def main(pdfium_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=No
     build_dir = PDFIUM_DIR/"out"/"Default"
     config = DefaultConfig.copy()
     log(vendor_deps)
-    deps_info = handle_deps(config, vendor_deps, with_tests)
+    deps_info = handle_deps(vendor_deps, config, with_tests)
     
     mkdir(SOURCES_DIR)
     get_sources(deps_info, pdfium_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)

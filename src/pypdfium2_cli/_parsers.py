@@ -3,27 +3,24 @@
 
 from pathlib import Path
 import pypdfium2 as pdfium
+from pypdfium2_cfg.stl import return_cast
 
 
+@return_cast(tuple)
 def parse_numtext(numtext):
-    
     if not numtext:
         return None
-    indices = []
-    
     for num_or_range in numtext.split(","):
         if "-" in num_or_range:
             start, end = num_or_range.split("-")
             start = int(start) - 1
-            end   = int(end)   - 1
+            end   = int(end) - 1
             if start < end:
-                indices.extend( [i for i in range(start, end+1)] )
+                yield from (i for i in range(start, end+1))
             else:
-                indices.extend( [i for i in range(start, end-1, -1)] )
+                yield from (i for i in range(start, end-1, -1))
         else:
-            indices.append(int(num_or_range) - 1)
-    
-    return indices
+            yield int(num_or_range) - 1
 
 
 class _Range:

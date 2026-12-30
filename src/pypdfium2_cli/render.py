@@ -20,7 +20,7 @@ from pypdfium2_cli._parsers import (
     add_input, get_input,
     iterator_hasvalue,
 )
-from pypdfium2_cfg.stl import BooleanOptionalAction
+from pypdfium2_cfg.stl import do, BooleanOptionalAction
 
 have_pil = find_spec("PIL") is not None
 have_cv2 = find_spec("cv2") is not None
@@ -395,7 +395,8 @@ def _render_parallel_job(i):
     global ProcObjs
     _render_job(i, *ProcObjs)
 
-def _do_nothing(): pass
+def _do_nothing():
+    pass
 
 
 # TODO turn into a python-usable API yielding output paths as they are written
@@ -520,6 +521,4 @@ def main(args):
         
         n_procs = min(args.processes, len(args.pages))
         with pool_ctor(n_procs, **pool_kwargs) as pool:
-            map_func = getattr(pool, map_attr)
-            for _ in map_func(_render_parallel_job, args.pages):
-                pass
+            do( getattr(pool, map_attr)(_render_parallel_job, args.pages) )
