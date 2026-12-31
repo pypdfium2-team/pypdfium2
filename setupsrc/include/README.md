@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com> -->
+<!-- SPDX-FileCopyrightText: 2027 geisserml <geisserml@gmail.com> -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 This directory tree contains spoof headers for use by `run_ctypesgen()`.

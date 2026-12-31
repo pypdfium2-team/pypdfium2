@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
+# SPDX-FileCopyrightText: 2027 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
 # We endeavor to keep this script stdlib-only. Please do not import external dependencies or from setupsrc/ here.

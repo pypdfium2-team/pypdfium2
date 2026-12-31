@@ -1,4 +1,4 @@
-.. SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
+.. SPDX-FileCopyrightText: 2027 geisserml <geisserml@gmail.com>
 .. SPDX-License-Identifier: CC-BY-4.0
 
 .. FIXME the many command-outputs seem to significantly slow down docs building

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
+# SPDX-FileCopyrightText: 2027 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
 # Augment `git diff --numstat` with a delta column (net additions, i.e. additions-deletions), and sort the output by that column.

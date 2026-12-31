@@ -1,5 +1,5 @@
 #! /usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 geisserml <geisserml@gmail.com>
+# SPDX-FileCopyrightText: 2027 geisserml <geisserml@gmail.com>
 # SPDX-License-Identifier: Apache-2.0 OR BSD-3-Clause
 
 # NOTE: This code is provided on a best effort basis. It is relatively hard for us to test.
