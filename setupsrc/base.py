@@ -48,7 +48,6 @@ RefBindingsFile = AutoreleaseDir / BindingsFN
 
 RepositoryURL  = "https://github.com/pypdfium2-team/pypdfium2"
 PdfiumURL      = "https://pdfium.googlesource.com/pdfium"
-DepotToolsURL  = "https://chromium.googlesource.com/chromium/tools/depot_tools.git"
 ReleaseRepo    = "https://github.com/bblanchon/pdfium-binaries"
 ReleaseURL     = ReleaseRepo + "/releases/download/chromium%2F"
 ReleaseInfoURL = ReleaseURL.replace("github.com/", "api.github.com/repos/").replace("download/", "tags/")

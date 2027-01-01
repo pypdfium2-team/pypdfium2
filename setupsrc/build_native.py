@@ -49,10 +49,9 @@ DEPS_URLS = dict(
 )
 VendorByDefault = ("libyuv", "highway")
 VendorableDeps = ("libc++", "icu", "freetype", "libjpeg", "libpng", "zlib", "lcms2", "libopenjpeg2", "libtiff", "harfbuzz", "simdutf", *VendorByDefault)
-SOURCES_DIR = ProjectDir / "sbuild" / "native"
-PDFIUM_DIR = SOURCES_DIR / "pdfium"
+PDFIUM_DIR = ProjectDir / "sbuild" / "native" / "pdfium"
 PDFIUM_DIR_build = PDFIUM_DIR / "build"
-PDFIUM_3RDPARTY = PDFIUM_DIR / "third_party"
+PDFIUM_DIR_deps = PDFIUM_DIR / "third_party"
 CUSTOM_TOOLCHAIN_DIR = PDFIUM_DIR_build/"toolchain"/"linux"/"custom"
 
 DefaultConfig = {
@@ -300,33 +299,33 @@ def get_sources(deps_info, pdfium_ver, with_tests, compiler, compiler_ver, clang
     
     if "libc++" in vendor_deps:
         df.fetch("buildtools", PDFIUM_DIR/"buildtools")
-        df.fetch("libcxx", PDFIUM_3RDPARTY/"libc++"/"src")
-        df.fetch("libcxxabi", PDFIUM_3RDPARTY/"libc++abi"/"src")
-        df.fetch("llvm_libc", PDFIUM_3RDPARTY/"llvm-libc"/"src")
+        df.fetch("libcxx", PDFIUM_DIR_deps/"libc++"/"src")
+        df.fetch("libcxxabi", PDFIUM_DIR_deps/"libc++abi"/"src")
+        df.fetch("llvm_libc", PDFIUM_DIR_deps/"llvm-libc"/"src")
     
     if "libjpeg" in vendor_deps:
-        df.fetch("jpeg_turbo", PDFIUM_3RDPARTY/"libjpeg_turbo")
-        do_patches = df.fetch("nasm_source", PDFIUM_3RDPARTY/"nasm")
+        df.fetch("jpeg_turbo", PDFIUM_DIR_deps/"libjpeg_turbo")
+        do_patches = df.fetch("nasm_source", PDFIUM_DIR_deps/"nasm")
         if do_patches:
-            git_apply_patch(PatchDir/"nasm_stdbool.patch", cwd=PDFIUM_3RDPARTY/"nasm")
+            git_apply_patch(PatchDir/"nasm_stdbool.patch", cwd=PDFIUM_DIR_deps/"nasm")
     elif patch_pdfium:
         git_apply_patch(PatchDir/"system_libjpeg.patch", cwd=PDFIUM_DIR)
 
-    df.fetch("abseil", PDFIUM_3RDPARTY/"abseil-cpp")
-    df.fetch("fast_float", PDFIUM_3RDPARTY/"fast_float"/"src")
-    df.fetch("dragonbox", PDFIUM_3RDPARTY/"dragonbox"/"src")
-    df.fetch_or_skip("freetype", PDFIUM_3RDPARTY/"freetype"/"src")
-    df.fetch_or_skip("libpng", PDFIUM_3RDPARTY/"libpng")
-    df.fetch_or_skip("zlib", PDFIUM_3RDPARTY/"zlib")
-    df.fetch_or_skip("harfbuzz", PDFIUM_3RDPARTY/"harfbuzz"/"src")
-    df.fetch_or_unbundle("icu", PDFIUM_3RDPARTY/"icu")
-    df.fetch_or_unbundle("simdutf", PDFIUM_3RDPARTY/"simdutf")
-    df.fetch_or_unbundle("highway", PDFIUM_3RDPARTY/"highway"/"src", unbundle_dir=PDFIUM_3RDPARTY/"highway")
-    df.fetch_or_unbundle("libyuv", PDFIUM_3RDPARTY/"libyuv")
+    df.fetch("abseil", PDFIUM_DIR_deps/"abseil-cpp")
+    df.fetch("fast_float", PDFIUM_DIR_deps/"fast_float"/"src")
+    df.fetch("dragonbox", PDFIUM_DIR_deps/"dragonbox"/"src")
+    df.fetch_or_skip("freetype", PDFIUM_DIR_deps/"freetype"/"src")
+    df.fetch_or_skip("libpng", PDFIUM_DIR_deps/"libpng")
+    df.fetch_or_skip("zlib", PDFIUM_DIR_deps/"zlib")
+    df.fetch_or_skip("harfbuzz", PDFIUM_DIR_deps/"harfbuzz"/"src")
+    df.fetch_or_unbundle("icu", PDFIUM_DIR_deps/"icu")
+    df.fetch_or_unbundle("simdutf", PDFIUM_DIR_deps/"simdutf")
+    df.fetch_or_unbundle("highway", PDFIUM_DIR_deps/"highway"/"src", unbundle_dir=PDFIUM_DIR_deps/"highway")
+    df.fetch_or_unbundle("libyuv", PDFIUM_DIR_deps/"libyuv")
 
     if with_tests:
-        df.fetch("gtest", PDFIUM_3RDPARTY/"googletest"/"src")
-        df.fetch("test_fonts", PDFIUM_3RDPARTY/"test_fonts")
+        df.fetch("gtest", PDFIUM_DIR_deps/"googletest"/"src")
+        df.fetch("test_fonts", PDFIUM_DIR_deps/"test_fonts")
     
     if "icu" not in vendor_deps:
         _get_shimheaders_tool(PDFIUM_DIR)
@@ -475,7 +474,7 @@ def main(pdfium_ver=None, with_tests=False, ignore_test_failure=False, n_jobs=No
     log(vendor_deps)
     deps_info = handle_deps(vendor_deps, config, with_tests)
     
-    mkdir(SOURCES_DIR)
+    mkdir(PDFIUM_DIR.parent)
     get_sources(deps_info, pdfium_ver, with_tests, compiler, comp_ver, clang_path, no_libclang_rt, reset, vendor_deps, is_pyodide)
     configure(config, compiler, comp_ver, clang_path, is_pyodide)
     handle_sysroot(use_sysroot, config, compiler, vendor_deps)

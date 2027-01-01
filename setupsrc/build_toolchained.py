@@ -12,13 +12,11 @@ from base import *
 from _build_helpers import *
 
 SBUILD_TOOLCHAINED_PIN = 8216
-
-SBDir = ProjectDir / "sbuild" / "toolchained"
-DepotToolsDir = SBDir / "depot_tools"
-PDFiumDir = SBDir / "pdfium"
-PDFiumDir_build = PDFiumDir / "build"
-PDFiumOutDir = PDFiumDir / "out" / "Default"
-
+DEPOTTOOLS_URL  = "https://chromium.googlesource.com/chromium/tools/depot_tools"
+PDFIUM_DIR = ProjectDir / "sbuild" / "toolchained" / "pdfium"
+PDFIUM_DIR_build = PDFIUM_DIR / "build"
+PDFIUM_DIR_output = PDFIUM_DIR / "out" / "Default"
+DEPOTTOOLS_DIR = PDFIUM_DIR.parent / "depot_tools"
 PORTABLE_MODE = bool(int(os.environ.get("PORTABLE_MODE", 0))) or not (Host.platform == PlatNames.linux_x64 or Host.system in (SysNames.windows, SysNames.darwin))
 
 # run `gn args --list out/Default/` for build config docs
@@ -39,40 +37,40 @@ DefaultConfig = {
 
 def dl_depottools(do_update):
     
-    mkdir(SBDir)
+    mkdir(PDFIUM_DIR.parent)
     
-    if DepotToolsDir.exists():
+    if DEPOTTOOLS_DIR.exists():
         if do_update:
             log("DepotTools: Revert and update ...")
-            run_cmd(["git", "restore", "."], cwd=DepotToolsDir)
-            run_cmd(["git", "pull", DepotToolsURL], cwd=DepotToolsDir)
+            run_cmd(["git", "restore", "."], cwd=DEPOTTOOLS_DIR)
+            run_cmd(["git", "pull"], cwd=DEPOTTOOLS_DIR)
         else:
             log("DepotTools: Using existing repository as-is.")
     else:
         log("DepotTools: Download ...")
-        run_cmd(["git", "clone", "--depth", "1", DepotToolsURL, DepotToolsDir], cwd=SBDir)
+        run_cmd(["git", "clone", "--depth", "1", DEPOTTOOLS_URL, DEPOTTOOLS_DIR], cwd=PDFIUM_DIR.parent)
     
     orig_path = os.environ["PATH"]
-    env_prepend("PATH", str(DepotToolsDir), os.pathsep)
+    env_prepend("PATH", str(DEPOTTOOLS_DIR), os.pathsep)
     
     return orig_path
 
 
 def _get_tool_impl(name):
-    bin = DepotToolsDir/name
+    bin = DEPOTTOOLS_DIR/name
     if sys.platform.startswith("win32"):
         bin = bin.with_suffix(".bat")
     return bin
 
 def _get_gclient_cmd():
     if PORTABLE_MODE:
-        return (sys.executable, DepotToolsDir/f"gclient.py")
+        return (sys.executable, DEPOTTOOLS_DIR/f"gclient.py")
     return (_get_tool_impl("gclient"), )
 
 def dl_pdfium(do_update, pdfium_ver, target_os, orig_path):
     
     gclient_cmd = _get_gclient_cmd()
-    had_pdfium = PDFiumDir.exists()
+    had_pdfium = PDFIUM_DIR.exists()
     if not had_pdfium or (target_os and do_update):
         log("PDFium: configure ...")
         do_update = True
@@ -82,7 +80,7 @@ def dl_pdfium(do_update, pdfium_ver, target_os, orig_path):
             # > By default, don't check out android. Will be overridden by gclient variables.
             # > TODO(crbug.com/875037): Remove this once the bug in gclient is fixed.
             extra_vars += ["--custom-var", "checkout_android=True"]
-        run_cmd([*gclient_cmd, "config", "--custom-var", "checkout_configuration=minimal", *extra_vars, "--unmanaged", PdfiumURL], cwd=SBDir, check=(not PORTABLE_MODE))
+        run_cmd([*gclient_cmd, "config", "--custom-var", "checkout_configuration=minimal", *extra_vars, "--unmanaged", PdfiumURL], cwd=PDFIUM_DIR.parent, check=(not PORTABLE_MODE))
     
     if do_update:
         log("PDFium: download/sync ...")
@@ -90,13 +88,13 @@ def dl_pdfium(do_update, pdfium_ver, target_os, orig_path):
         if had_pdfium:
             args += ["-D", "--reset"]
         args += ["--revision", f"origin/chromium/{pdfium_ver}", "--no-history", "--shallow"]
-        run_cmd(args, cwd=SBDir, check=(not PORTABLE_MODE))
+        run_cmd(args, cwd=PDFIUM_DIR.parent, check=(not PORTABLE_MODE))
     
     if PORTABLE_MODE:
         # remove depot_tools from PATH after checkout phase, gn/ninja wrappers don't seem portable
         os.environ["PATH"] = orig_path
         # gclient may have failed to create this
-        gclient_file = PDFiumDir_build/"config"/"gclient_args.gni"
+        gclient_file = PDFIUM_DIR_build/"config"/"gclient_args.gni"
         if not gclient_file.exists():
             gclient_file.write_text("\n".join((
                 "build_with_chromium = false",
@@ -108,7 +106,7 @@ def dl_pdfium(do_update, pdfium_ver, target_os, orig_path):
 
 def _create_resources_rc(build_ver):
     input_path = PatchDir / "win" / "resources.rc"
-    output_path = PDFiumDir / "resources.rc"
+    output_path = PDFIUM_DIR / "resources.rc"
     content = input_path.read_text()
     content = content.replace("$VERSION_CSV", str(build_ver))
     content = content.replace("$VERSION", str(build_ver))
@@ -117,35 +115,35 @@ def _create_resources_rc(build_ver):
 def patch_pdfium(build_ver, target_cpu, target_os, is_clang, patch_clang):
     # TODO in the future, we might want to extract separate DLLs for the imaging libraries (e.g. libjpeg, libpng)
     
-    shared_autopatches(PDFiumDir, system_python=PORTABLE_MODE)
+    shared_autopatches(PDFIUM_DIR, system_python=PORTABLE_MODE)
     if PORTABLE_MODE and not is_clang:
         gcc_ver = get_gcc_version()
         if gcc_ver < 14:
-            git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFiumDir_build)
+            git_apply_patch(PatchDir/"legacy_gcc.patch", cwd=PDFIUM_DIR_build)
     
     if sys.platform.startswith("win32"):
-        git_apply_patch(PatchDir/"win"/"use_resources_rc.patch", PDFiumDir)
-        git_apply_patch(PatchDir/"win"/"build.patch", PDFiumDir_build)
+        git_apply_patch(PatchDir/"win"/"use_resources_rc.patch", PDFIUM_DIR)
+        git_apply_patch(PatchDir/"win"/"build.patch", PDFIUM_DIR_build)
         _create_resources_rc(build_ver)
         if Host._raw_machine == "arm64":
-            git_apply_patch(PatchDir/"win"/"arm64_native.patch", PDFiumDir_build)
+            git_apply_patch(PatchDir/"win"/"arm64_native.patch", PDFIUM_DIR_build)
     
     if target_os == "android":
         # Without this patch, we end up with a tiny binary that has no symbols
         # FIXME(geisserml) This is actually a negative side effect of not declaring a proper component build. Perhaps is_component_build = True and changing dependencies to static would be cleaner than setting is_component_build = False and patching the top-level component to shared? I've never really liked that bit of monkeypatching.
-        git_apply_patch(PatchDir/"android_cross.patch", PDFiumDir_build)
+        git_apply_patch(PatchDir/"android_cross.patch", PDFIUM_DIR_build)
     
     if sys.platform.startswith("linux"):
         is_mips = target_cpu in ("mips64el", "mipsel")
         if target_cpu == "ppc64":
-            git_apply_patch(PatchDir/"unknown_cpu.patch", PDFiumDir)
+            git_apply_patch(PatchDir/"unknown_cpu.patch", PDFIUM_DIR)
         if is_mips:
-            git_apply_patch(PatchDir/"mips_cross.patch", PDFiumDir_build)
-            git_apply_patch(PatchDir/"mips_highway.patch", PDFiumDir/"third_party"/"highway"/"src")
+            git_apply_patch(PatchDir/"mips_cross.patch", PDFIUM_DIR_build)
+            git_apply_patch(PatchDir/"mips_highway.patch", PDFIUM_DIR/"third_party"/"highway"/"src")
         if (PORTABLE_MODE and patch_clang) or is_mips:
-            git_apply_patch(PatchDir/"no_libclang_rt.patch", PDFiumDir_build)
+            git_apply_patch(PatchDir/"no_libclang_rt.patch", PDFIUM_DIR_build)
         if PORTABLE_MODE and patch_clang:
-            git_apply_patch(PatchDir/"legacy_clang.patch", PDFiumDir_build)
+            git_apply_patch(PatchDir/"legacy_clang.patch", PDFIUM_DIR_build)
 
 
 def _get_tool(name):
@@ -154,14 +152,14 @@ def _get_tool(name):
     return _get_tool_impl(name)
 
 def configure(config):
-    mkdir(PDFiumOutDir)
-    (PDFiumOutDir / "args.gn").write_text(config)
+    mkdir(PDFIUM_DIR_output)
+    (PDFIUM_DIR_output / "args.gn").write_text(config)
     gn = _get_tool("gn")
-    run_cmd([gn, "gen", PDFiumOutDir], cwd=PDFiumDir)
+    run_cmd([gn, "gen", PDFIUM_DIR_output], cwd=PDFIUM_DIR)
 
 def build(target):
     ninja = _get_tool("ninja")
-    run_cmd([ninja, "-v", "-C", PDFiumOutDir, target], cwd=PDFiumDir)
+    run_cmd([ninja, "-v", "-C", PDFIUM_DIR_output, target], cwd=PDFIUM_DIR)
 
 
 def handle_portable_mode(config, use_sysroot, clang_path):
@@ -172,7 +170,7 @@ def handle_portable_mode(config, use_sysroot, clang_path):
     # cf. https://pkg.go.dev/go.chromium.org/luci/vpython#readme-configuration
     os.environ["VPYTHON_BYPASS"] = "manually managed python not supported by chrome operations"
     
-    if not PDFiumDir.exists():
+    if not PDFIUM_DIR.exists():
         run_cmd([sys.executable, "-m", "pip", "install", "httplib2==0.22.0"], cwd=None)
         # TODO in install_buildtools(), check system GN version and install gn-dist if it is too old
         install_buildtools()
@@ -231,8 +229,8 @@ def handle_cross(config, target_cpu, target_os):
                 sysroot_cpu = "ppc64el"
                 config["sysroot"] = f"//build/linux/debian_bullseye_{sysroot_cpu}-sysroot"
                 config["use_sysroot"] = True
-            sysroot_script = PDFiumDir/"build"/"linux"/"sysroot_scripts"/"install-sysroot.py"
-            run_cmd([sys.executable, str(sysroot_script), "--arch", sysroot_cpu], cwd=PDFiumDir)
+            sysroot_script = PDFIUM_DIR/"build"/"linux"/"sysroot_scripts"/"install-sysroot.py"
+            run_cmd([sys.executable, str(sysroot_script), "--arch", sysroot_cpu], cwd=PDFIUM_DIR)
     
     if target_os:
         config["target_os"] = target_os
@@ -277,7 +275,7 @@ def main(
     configure(config_str)
     build(build_target)
     
-    return pack_sourcebuild(PDFiumDir, PDFiumOutDir, "toolchained", pdfium_ver, load_lib=(not is_cross))
+    return pack_sourcebuild(PDFIUM_DIR, PDFIUM_DIR_output, "toolchained", pdfium_ver, load_lib=(not is_cross))
 
 
 def parse_args(argv):
